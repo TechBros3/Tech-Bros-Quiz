@@ -1253,6 +1253,7 @@ let timerInterval = null;
 let timerSeconds = 15;
 let advanceTimeout = null;
 let currentRevealAns = undefined;
+let lastLoadedQuestion = -1; // prevents re-rendering same question on score updates
 
 /* ══════════════════════════════════════════
    SCREENS
@@ -1504,10 +1505,18 @@ function handleGameUpdate(game) {
   }
   if(game.status === 'question') {
     if(mode === 'host') {
-      loadHostQuestion(game);
+      // Only reload if it's a different question
+      if(game.current_question !== lastLoadedQuestion) {
+        lastLoadedQuestion = game.current_question;
+        loadHostQuestion(game);
+      }
     } else {
-      showScreen('quiz');
-      loadPlayerQuestion(game);
+      // Only reload if it's a different question — score updates also fire status:'question'
+      if(game.current_question !== lastLoadedQuestion) {
+        lastLoadedQuestion = game.current_question;
+        showScreen('quiz');
+        loadPlayerQuestion(game);
+      }
     }
   }
   if(game.status === 'revealed') {
@@ -1861,6 +1870,7 @@ function starBurst(){
 function restartQuiz() {
   localScore = 0;
   localAnswered = false;
+  lastLoadedQuestion = -1;
   if(gameSubscription) { gameSubscription.unsubscribe(); gameSubscription = null; }
   goToLogin();
 }
