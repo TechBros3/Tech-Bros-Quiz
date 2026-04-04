@@ -19,7 +19,6 @@
     font-family: 'Rajdhani', sans-serif;
     min-height: 100vh;
     overflow-x: hidden;
-    cursor: none;
     background: #07091a;
   }
 
@@ -158,7 +157,7 @@
     font-family:'Orbitron',monospace;
     font-size:1.05rem; font-weight:900;
     padding:20px 62px; border-radius:50px;
-    cursor:none; letter-spacing:3px;
+    cursor:pointer; letter-spacing:3px;
     box-shadow:0 0 40px rgba(0,170,255,0.5), 0 4px 0 #003399;
     transition:all 0.25s ease; overflow:hidden;
   }
@@ -264,7 +263,7 @@
     font-family:'Rajdhani',sans-serif;
     font-size:1rem; font-weight:600;
     padding:16px 18px; border-radius:14px;
-    cursor:none; text-align:left;
+    cursor:pointer; text-align:left;
     transition:all 0.2s ease;
     display:flex; align-items:center; gap:10px;
     backdrop-filter:blur(10px);
@@ -355,7 +354,7 @@
     color:#fff; border:none;
     font-family:'Orbitron',monospace;
     font-size:0.88rem; font-weight:700; letter-spacing:2px;
-    padding:16px; border-radius:12px; cursor:none;
+    padding:16px; border-radius:12px; cursor:pointer;
     margin-top:14px;
     box-shadow:0 0 28px rgba(0,150,255,0.32), 0 3px 0 #003399;
     transition:all 0.2s ease;
@@ -409,7 +408,7 @@
     color:#001133; border:none;
     font-family:'Orbitron',monospace;
     font-size:0.95rem; font-weight:900;
-    padding:18px 50px; border-radius:50px; cursor:none;
+    padding:18px 50px; border-radius:50px; cursor:pointer;
     letter-spacing:2px;
     box-shadow:0 0 40px rgba(0,180,255,0.4), 0 4px 0 #002299;
     transition:all 0.25s ease;
@@ -456,7 +455,7 @@
     font-family:'Orbitron',monospace; font-size:0.78rem;
     font-weight:700; letter-spacing:2px;
     color:rgba(160,200,240,0.55);
-    cursor:none; transition:all 0.25s ease;
+    cursor:pointer; transition:all 0.25s ease;
     display:flex; align-items:center; justify-content:center; gap:7px;
   }
   .role-btn.active {
@@ -515,7 +514,7 @@
     font-family:'Orbitron',monospace;
     font-size:0.95rem; font-weight:900;
     padding:17px; border-radius:12px;
-    cursor:none; letter-spacing:2px;
+    cursor:pointer; letter-spacing:2px;
     box-shadow:0 0 32px rgba(0,160,255,0.4), 0 3px 0 #003399;
     transition:all 0.22s ease; overflow:hidden;
     margin-top:8px;
@@ -588,7 +587,7 @@
     color:rgba(140,180,220,0.45);
     font-size:0.75rem; letter-spacing:2px;
     font-family:'Orbitron',monospace;
-    cursor:none; transition:color 0.2s;
+    cursor:pointer; transition:color 0.2s;
     text-decoration:none;
     background:none; border:none;
   }
@@ -706,12 +705,13 @@
     color:#001a00; border:none;
     font-family:'Orbitron',monospace; font-size:0.88rem;
     font-weight:900; letter-spacing:2px; padding:16px;
-    border-radius:12px; cursor:none;
+    border-radius:12px; cursor:pointer;
     box-shadow:0 0 28px rgba(140,255,0,0.3), 0 3px 0 #114400;
     transition:all 0.2s ease;
   }
   .host-next-btn:hover { transform:translateY(-2px); box-shadow:0 0 44px rgba(160,255,0,0.45),0 3px 0 #002200; }
 </style>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 </head>
 <body>
 
@@ -871,6 +871,16 @@
 
 <script>
 /* ══════════════════════════════════════════
+   SUPABASE CONFIG — fill in before deploying
+══════════════════════════════════════════ */
+const SB_URL = 'https://nqojtmtcffbhwhmlghza.supabase.co';
+const SB_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Im5xb2p0bXRjZmZiaHdobWxnaHphIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzUyNjQyNzQsImV4cCI6MjA5MDg0MDI3NH0.0xwB6CPHEfOOqd7EaoYawK6c3T7Dy-_7ZKXHmOpezdY';
+const db = supabase.createClient(SB_URL, SB_KEY);
+
+const GAME_CODE = 'BROS';
+const HOST_PASSWORD = 'GoTeamOlatoyes';
+
+/* ══════════════════════════════════════════
    BACKGROUND CANVAS — multi-layer spectacular
 ══════════════════════════════════════════ */
 const canvas = document.getElementById('bgCanvas');
@@ -925,7 +935,7 @@ function spawnMeteor(){
 }
 setInterval(spawnMeteor, 400);
 
-// ── Energy rings (pulse from center) ──
+// ── Energy rings ──
 const rings = [];
 function spawnRing(){
   rings.push({ x:Math.random()*W, y:Math.random()*H, r:0, maxR:120+Math.random()*200, life:1, hue:Math.random()*360 });
@@ -973,8 +983,6 @@ let T = 0;
 
 function draw(){
   T += 0.016;
-
-  // ── Background ──
   const bg = ctx.createRadialGradient(W/2,H/2,0,W/2,H/2,Math.max(W,H)*0.9);
   bg.addColorStop(0,   '#080b1e');
   bg.addColorStop(0.4, '#050918');
@@ -982,12 +990,10 @@ function draw(){
   bg.addColorStop(1,   '#02040a');
   ctx.fillStyle=bg; ctx.fillRect(0,0,W,H);
 
-  // ── Nebula orbs ──
   orbs.forEach(o=>{
     o.x+=o.vx; o.y+=o.vy;
     if(o.x<-o.r*2)o.x=W+o.r; if(o.x>W+o.r*2)o.x=-o.r;
     if(o.y<-o.r*2)o.y=H+o.r; if(o.y>H+o.r*2)o.y=-o.r;
-    // Breathe
     const breathe=1+0.08*Math.sin(T*0.7+o.hue);
     const rr=o.r*breathe;
     const g=ctx.createRadialGradient(o.x,o.y,0,o.x,o.y,rr);
@@ -997,7 +1003,6 @@ function draw(){
     ctx.fillStyle=g; ctx.beginPath(); ctx.arc(o.x,o.y,rr,0,Math.PI*2); ctx.fill();
   });
 
-  // ── Scrolling hex grid ──
   const hexOffY=(T*15)%(HEX_SIZE*1.732);
   ctx.strokeStyle='rgba(0,180,255,0.045)'; ctx.lineWidth=1;
   const cols=Math.ceil(W/(HEX_SIZE*3))+2;
@@ -1013,7 +1018,6 @@ function draw(){
     }
   }
 
-  // ── Hex corner pulse nodes ──
   for(let row=0;row<rows;row++){
     for(let col=0;col<cols;col++){
       const cx=col*HEX_SIZE*3+(row%2)*HEX_SIZE*1.5;
@@ -1031,7 +1035,6 @@ function draw(){
     }
   }
 
-  // ── DNA helices ──
   helices.forEach(h=>{
     h.phase+=h.speed;
     ctx.save();
@@ -1040,16 +1043,13 @@ function draw(){
       const x1=h.x+Math.cos(h.phase+i*0.18)*55;
       const x2=h.x+Math.cos(h.phase+i*0.18+Math.PI)*55;
       const alpha=0.08+0.06*Math.sin(h.phase+i*0.25);
-      // Strand 1
       ctx.globalAlpha=alpha;
       ctx.fillStyle='#00e5ff';
       ctx.shadowColor='#00e5ff'; ctx.shadowBlur=6;
       ctx.beginPath(); ctx.arc(x1,y,2,0,Math.PI*2); ctx.fill();
-      // Strand 2
       ctx.fillStyle='#aaff00';
       ctx.shadowColor='#aaff00';
       ctx.beginPath(); ctx.arc(x2,y,2,0,Math.PI*2); ctx.fill();
-      // Rungs
       if(i%5===0){
         ctx.globalAlpha=alpha*0.5;
         ctx.strokeStyle='rgba(255,255,255,0.18)';
@@ -1060,7 +1060,6 @@ function draw(){
     ctx.restore();
   });
 
-  // ── Meteors ──
   for(let i=meteors.length-1;i>=0;i--){
     const m=meteors[i];
     m.x+=m.vx; m.y+=m.vy; m.life-=m.decay;
@@ -1075,14 +1074,12 @@ function draw(){
     ctx.strokeStyle=gr; ctx.lineWidth=m.size;
     ctx.shadowColor=`hsl(${m.hue},100%,70%)`; ctx.shadowBlur=16;
     ctx.beginPath(); ctx.moveTo(tailX,tailY); ctx.lineTo(m.x,m.y); ctx.stroke();
-    // Head sparkle
     ctx.fillStyle=`hsla(${m.hue},100%,95%,${m.life})`;
     ctx.shadowBlur=22;
     ctx.beginPath(); ctx.arc(m.x,m.y,m.size*1.2,0,Math.PI*2); ctx.fill();
     ctx.restore();
   }
 
-  // ── Energy rings ──
   for(let i=rings.length-1;i>=0;i--){
     const rg=rings[i];
     rg.r+=2.5; rg.life=1-rg.r/rg.maxR;
@@ -1095,7 +1092,6 @@ function draw(){
     ctx.restore();
   }
 
-  // ── Lightning bolts ──
   for(let i=bolts.length-1;i>=0;i--){
     const b=bolts[i];
     b.life-=b.decay;
@@ -1111,7 +1107,6 @@ function draw(){
     ctx.restore();
   }
 
-  // ── Drifting stars ──
   stars.forEach(s=>{
     s.x-=s.speed; s.tw+=s.twS;
     if(s.x<0){ s.x=W+5; s.y=Math.random()*H; }
@@ -1124,7 +1119,6 @@ function draw(){
     ctx.restore();
   });
 
-  // ── Floating emojis ──
   floaters.forEach(f=>{
     f.y-=f.speed; f.rot+=f.rotS;
     if(f.y<-60){ f.y=H+60; f.x=Math.random()*W; }
@@ -1138,7 +1132,6 @@ function draw(){
     ctx.restore();
   });
 
-  // ── Dual scan lines ──
   const sy=(T*50)%(H+100)-50;
   const sg=ctx.createLinearGradient(0,sy-40,0,sy+40);
   sg.addColorStop(0,'rgba(0,200,255,0)'); sg.addColorStop(0.5,'rgba(0,200,255,0.04)'); sg.addColorStop(1,'rgba(0,200,255,0)');
@@ -1158,25 +1151,22 @@ function draw(){
 }
 
 /* ══════════════════════════════════════════
-   2D CURSOR TRAIL — simple DOM dots
+   CURSOR TRAIL — touch-safe, no cursor:none
 ══════════════════════════════════════════ */
-const dotEl = document.getElementById('cursorDot');
 const EMOJIS = ['⚡','🔥','💥','✨','🏎️','🥷','💻','🚀','⭐','🎯','💡','🌟','🏁','💫','🎉'];
 
-// Now size canvases and start background
 resize();
 buildOrbs();
 draw();
 
 let mouseX = window.innerWidth/2, mouseY = window.innerHeight/2;
+const dotEl = document.getElementById('cursorDot');
 
 document.addEventListener('mousemove', e => {
   mouseX = e.clientX; mouseY = e.clientY;
-  dotEl.style.left = mouseX + 'px';
-  dotEl.style.top  = mouseY + 'px';
+  if(dotEl){ dotEl.style.left = mouseX + 'px'; dotEl.style.top = mouseY + 'px'; }
 });
 
-// Lightweight 2D trail — pool of small DOM divs that follow the cursor
 const TRAIL_COUNT = 18;
 const trailDots = Array.from({length: TRAIL_COUNT}, (_, i) => {
   const d = document.createElement('div');
@@ -1202,12 +1192,10 @@ function animateTrail() {
 }
 animateTrail();
 
-// Touch support
 document.addEventListener('touchmove', e => {
   const t = e.touches[0];
   mouseX = t.clientX; mouseY = t.clientY;
-  dotEl.style.left = mouseX + 'px';
-  dotEl.style.top  = mouseY + 'px';
+  if(dotEl){ dotEl.style.left = mouseX + 'px'; dotEl.style.top = mouseY + 'px'; }
 }, {passive: true});
 
 function spawnEmojis(x,y,n=3){
@@ -1225,30 +1213,59 @@ function spawnEmojis(x,y,n=3){
 document.addEventListener('click', e => spawnEmojis(e.clientX, e.clientY, 3 + Math.floor(Math.random()*3)));
 document.addEventListener('touchstart', e => { const t = e.touches[0]; mouseX=t.clientX; mouseY=t.clientY; spawnEmojis(t.clientX,t.clientY,4); }, {passive:true});
 
-/* ──────────────────────────────────────
+/* ══════════════════════════════════════════
    QUESTIONS
-────────────────────────────────────── */
-/* ──────────────────────────────────────
-   LOGIN
-────────────────────────────────────── */
-const HOST_PASSWORD = 'GoTeamOlatoyes';
+══════════════════════════════════════════ */
+const questions = [
+  {topic:'tech',topicLabel:'💻 TECHNOLOGY',q:'What does "CPU" stand for?',opts:['Central Processing Unit','Computer Power Unit','Core Program Utility','Central Program Uplink'],ans:0},
+  {topic:'tech',topicLabel:'💻 TECHNOLOGY',q:'Which company made the iPhone?',opts:['Samsung','Microsoft','Apple','Google'],ans:2},
+  {topic:'tech',topicLabel:'💻 TECHNOLOGY',q:'What does "HTML" stand for?',opts:['Hyper Transfer Markup Language','HyperText Markup Language','High-Tech Machine Learning','Home Text Method Language'],ans:1},
+  {topic:'tech',topicLabel:'💻 TECHNOLOGY',q:'What is the world\'s most popular search engine?',opts:['Bing','Yahoo','DuckDuckGo','Google'],ans:3},
+  {topic:'tech',topicLabel:'💻 TECHNOLOGY',q:'What does "Wi-Fi" allow you to do?',opts:['Print wirelessly','Connect to the internet without cables','Charge devices wirelessly','Play video games faster'],ans:1},
+  {topic:'tech',topicLabel:'💻 TECHNOLOGY',q:'What is the name of Elon Musk\'s electric car company?',opts:['Rivian','Tesla','Lucid','Nikola'],ans:1},
+  {topic:'tech',topicLabel:'💻 TECHNOLOGY',q:'In programming, what is a "bug"?',opts:['A virus attack','An error or flaw in code','A type of computer hardware','A deleted file'],ans:1},
+  {topic:'f1',topicLabel:'🏎️ FORMULA 1',q:'Which team does Max Verstappen drive for?',opts:['Ferrari','McLaren','Red Bull Racing','Mercedes'],ans:2},
+  {topic:'f1',topicLabel:'🏎️ FORMULA 1',q:'How many wheels does a Formula 1 car have?',opts:['4','6','8','3'],ans:0},
+  {topic:'f1',topicLabel:'🏎️ FORMULA 1',q:'Which country hosts the Monaco Grand Prix?',opts:['France','Italy','Monaco','Spain'],ans:2},
+  {topic:'f1',topicLabel:'🏎️ FORMULA 1',q:'What flag signals the end of a race in F1?',opts:['Red','Yellow','Blue','Chequered'],ans:3},
+  {topic:'f1',topicLabel:'🏎️ FORMULA 1',q:'Which driver has won the most F1 World Championships?',opts:['Ayrton Senna','Lewis Hamilton','Michael Schumacher','Sebastian Vettel'],ans:1},
+  {topic:'f1',topicLabel:'🏎️ FORMULA 1',q:'What does DRS stand for in Formula 1?',opts:['Dynamic Racing System','Drag Reduction System','Driver Response Sensor','Downforce Reduction Speed'],ans:1},
+  {topic:'f1',topicLabel:'🏎️ FORMULA 1',q:'Which team is nicknamed the "Scuderia" and races in famous red cars?',opts:['Mercedes','Ferrari','Red Bull','Alpine'],ans:1},
+  {topic:'ninja',topicLabel:'🥷 NINJAGO',q:'Which ninja is considered the leader and first masters Spinjitzu?',opts:['Zane','Cole','Kai','Lloyd'],ans:3},
+  {topic:'ninja',topicLabel:'🥷 NINJAGO',q:'What element does Kai control in Ninjago?',opts:['Earth','Water','Fire','Lightning'],ans:2},
+  {topic:'ninja',topicLabel:'🥷 NINJAGO',q:'Who is the main villain in the very first Ninjago season?',opts:['The Overlord','Lord Garmadon','Pythor','Morro'],ans:1},
+  {topic:'ninja',topicLabel:'🥷 NINJAGO',q:'What is the special spinning fighting technique in Ninjago?',opts:['Spinjitzu','Ninjitsu','Cyclone Strike','Tornado Spin'],ans:0},
+  {topic:'ninja',topicLabel:'🥷 NINJAGO',q:'What colour is Zane\'s ninja suit?',opts:['Black','Blue','White','Red'],ans:2},
+  {topic:'ninja',topicLabel:'🥷 NINJAGO',q:'Who is Sensei Wu\'s brother and main enemy at the start of the series?',opts:['The Overlord','Lord Garmadon','Pythor','Morro'],ans:1},
+];
 
-// Generate a random 6-char session code for players to use this session
-function generateSessionCode() {
-  const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
-  let code = '';
-  for(let i=0;i<6;i++) code += chars[Math.floor(Math.random()*chars.length)];
-  return code;
-}
-const SESSION_CODE = generateSessionCode();
+function shuffle(a){ for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]];}return a; }
 
-let currentRole = 'player';
+/* ══════════════════════════════════════════
+   STATE
+══════════════════════════════════════════ */
+let mode = 'player'; // 'host' or 'player'
 let loggedInName = '';
-let isHost = false;
+let gameSubscription = null;
+let localScore = 0;
+let localAnswered = false;
+let timerInterval = null;
+let timerSeconds = 15;
+let advanceTimeout = null;
 
+/* ══════════════════════════════════════════
+   SCREENS
+══════════════════════════════════════════ */
+function showScreen(id){
+  document.querySelectorAll('.screen').forEach(s=>s.classList.remove('active'));
+  document.getElementById('screen-'+id).classList.add('active');
+}
+
+/* ══════════════════════════════════════════
+   LOGIN
+══════════════════════════════════════════ */
 function goToLogin() {
-  currentRole = 'player';
-  isHost = false;
+  mode = 'player';
   loggedInName = '';
   document.getElementById('rolePlayerBtn').classList.add('active');
   document.getElementById('roleHostBtn').classList.remove('active');
@@ -1267,13 +1284,13 @@ function goToLogin() {
   showScreen('login');
 }
 
-function setRole(role) {
-  currentRole = role;
+function setRole(r) {
+  mode = r;
   document.getElementById('hostPanel').classList.remove('show');
   document.getElementById('playerPanel').classList.remove('show');
   document.getElementById('loginError').textContent = '';
   document.getElementById('hostError').textContent = '';
-  if(role === 'player') {
+  if(r === 'player') {
     document.getElementById('rolePlayerBtn').classList.add('active');
     document.getElementById('roleHostBtn').classList.remove('active');
     document.getElementById('playerFields').style.display = 'block';
@@ -1299,16 +1316,14 @@ function showErr(fieldId, errId, msg) {
 
 function submitLogin() {
   clearErr();
-
-  if(currentRole === 'host') {
+  if(mode === 'host') {
     const name = document.getElementById('hostName').value.trim();
     const pass = document.getElementById('hostPass').value;
     if(!name) { showErr('hostName','hostError','Please enter your name!'); return; }
     if(pass !== HOST_PASSWORD) { showErr('hostPass','hostError','Incorrect host password. Try again!'); return; }
-    isHost = true;
     loggedInName = name;
     document.getElementById('hostNameDisplay').textContent = name;
-    document.getElementById('sessionCodeDisplay').textContent = SESSION_CODE;
+    document.getElementById('sessionCodeDisplay').textContent = GAME_CODE;
     document.getElementById('hostFields').style.display = 'none';
     document.getElementById('hostPanel').classList.add('show');
     setTimeout(() => {
@@ -1317,63 +1332,201 @@ function submitLogin() {
         btn.id = 'hostLaunchBtn';
         btn.className = 'login-submit';
         btn.style.marginTop = '16px';
-        btn.textContent = '🚀 LAUNCH THE QUIZ';
-        btn.onclick = startHostQuiz;
+        btn.textContent = '🚀 CREATE GAME & LAUNCH';
+        btn.onclick = createAndLaunchGame;
         document.getElementById('hostPanel').after(btn);
       }
     }, 300);
-
   } else {
     const name = document.getElementById('playerName').value.trim();
     const code = document.getElementById('playerCode').value.trim().toUpperCase();
     if(!name) { showErr('playerName','loginError','Please enter your name!'); return; }
-    if(!code) { showErr('playerCode','loginError','Please enter the host code!'); return; }
-    if(code !== SESSION_CODE) { showErr('playerCode','loginError','Wrong code — ask your host for the right one!'); return; }
-    isHost = false;
+    if(!code) { showErr('playerCode','loginError','Please enter the game code!'); return; }
+    if(code !== GAME_CODE) { showErr('playerCode','loginError','Wrong code — ask your host for the right one!'); return; }
     loggedInName = name;
+    joinGame(name);
+  }
+}
+
+/* ══════════════════════════════════════════
+   HOST — CREATE GAME
+══════════════════════════════════════════ */
+async function createAndLaunchGame() {
+  const btn = document.getElementById('hostLaunchBtn');
+  btn.textContent = '⏳ Creating game...';
+  btn.disabled = true;
+
+  try {
+    // Delete any existing game with same code
+    await db.from('games').delete().eq('code', GAME_CODE);
+
+    const shuffled = shuffle([...questions]);
+
+    const { error } = await db.from('games').insert({
+      code: GAME_CODE,
+      status: 'lobby',
+      current_question: 0,
+      questions: shuffled,
+      scores: {},
+      players: { [loggedInName]: { joined: new Date().toISOString() } },
+      revealed: false
+    });
+
+    if(error) throw error;
+
+    // Show host dashboard
+    document.getElementById('hostDashName').textContent = loggedInName;
+    document.getElementById('hostDashCode').textContent = GAME_CODE;
+    showScreen('host');
+    subscribeToGame();
+    loadHostLobby();
+
+  } catch(e) {
+    console.error('Create game failed:', e);
+    btn.textContent = '🚀 CREATE GAME & LAUNCH';
+    btn.disabled = false;
+    showErr('hostPass','hostError','Could not create game. Check your connection.');
+  }
+}
+
+function loadHostLobby() {
+  // Show waiting state on host screen
+  document.getElementById('hostQuestionText').textContent = 'Waiting for players to join...';
+  document.getElementById('hostOptionsGrid').innerHTML = '<div style="color:rgba(170,255,0,0.6);font-family:Orbitron,monospace;font-size:0.8rem;letter-spacing:2px;padding:10px 0;">Share code <strong style="color:#aaff00">BROS</strong> with players</div>';
+  document.getElementById('hostAnswerReveal').style.display = 'none';
+  document.getElementById('hostNextBtn').textContent = '▶ START QUIZ';
+  document.getElementById('hostNextBtn').onclick = hostStartQuiz;
+}
+
+async function hostStartQuiz() {
+  try {
+    await db.from('games').update({ status: 'question', current_question: 0, revealed: false }).eq('code', GAME_CODE);
+  } catch(e) { console.error('Start quiz failed:', e); }
+}
+
+/* ══════════════════════════════════════════
+   PLAYER — JOIN GAME
+══════════════════════════════════════════ */
+async function joinGame(name) {
+  try {
+    const { data, error } = await db.from('games').select('*').eq('code', GAME_CODE).single();
+    if(error || !data) {
+      showErr('playerCode','loginError','Game not found — has the host created it yet?');
+      return;
+    }
+    if(data.status !== 'lobby') {
+      showErr('playerCode','loginError','This game has already started!');
+      return;
+    }
+
+    const players = { ...data.players, [name]: { joined: new Date().toISOString() } };
+    await db.from('games').update({ players }).eq('code', GAME_CODE);
+
+    // Show welcome panel
     document.getElementById('playerNameDisplay').textContent = name;
     document.getElementById('playerFields').style.display = 'none';
     document.getElementById('playerPanel').classList.add('show');
+
     setTimeout(() => {
       if(!document.getElementById('playerLaunchBtn')) {
         const btn = document.createElement('button');
         btn.id = 'playerLaunchBtn';
         btn.className = 'login-submit';
         btn.style.marginTop = '16px';
-        btn.textContent = '▶ START QUIZ';
-        btn.onclick = startCountdown;
+        btn.textContent = '⏳ Waiting for host to start...';
+        btn.disabled = true;
         document.getElementById('playerPanel').after(btn);
       }
     }, 300);
+
+    // Subscribe and wait for game to start
+    subscribeToGame();
+
+  } catch(e) {
+    console.error('Join failed:', e);
+    showErr('playerCode','loginError','Could not join — check your connection.');
   }
 }
 
-/* ──────────────────────────────────────
-   HOST QUIZ FLOW
-────────────────────────────────────── */
-function startHostQuiz() {
-  init();
-  // skip countdown for host — go straight to host dashboard
-  document.getElementById('hostDashName').textContent = loggedInName;
-  document.getElementById('hostDashCode').textContent = SESSION_CODE;
-  showScreen('host');
-  loadHostQuestion();
+/* ══════════════════════════════════════════
+   REAL-TIME SUBSCRIPTION
+══════════════════════════════════════════ */
+function subscribeToGame() {
+  if(gameSubscription) { gameSubscription.unsubscribe(); }
+
+  gameSubscription = db.channel('game:' + GAME_CODE)
+    .on('postgres_changes', {
+      event: 'UPDATE',
+      schema: 'public',
+      table: 'games',
+      filter: `code=eq.${GAME_CODE}`
+    }, (payload) => {
+      handleGameUpdate(payload.new);
+    })
+    .subscribe();
 }
 
-function loadHostQuestion() {
-  const q = shuffledQ[currentQ];
-  const idx = currentQ + 1;
+function handleGameUpdate(game) {
+  if(game.status === 'question') {
+    if(mode === 'host') {
+      loadHostQuestion(game);
+    } else {
+      showScreen('quiz');
+      loadPlayerQuestion(game);
+    }
+  }
+  if(game.status === 'revealed') {
+    if(mode === 'host') {
+      // Host triggered reveal, already shown
+    } else {
+      revealPlayerAnswer(game);
+    }
+    // Auto-advance after 4 seconds (HOST only triggers the DB update)
+    if(mode === 'host') {
+      const currentIdx = game.current_question;
+      const isLast = currentIdx >= game.questions.length - 1;
+      if(advanceTimeout) clearTimeout(advanceTimeout);
+      advanceTimeout = setTimeout(async () => {
+        try {
+          if(isLast) {
+            await db.from('games').update({ status: 'finished' }).eq('code', GAME_CODE);
+          } else {
+            await db.from('games').update({
+              status: 'question',
+              current_question: currentIdx + 1,
+              revealed: false
+            }).eq('code', GAME_CODE);
+          }
+        } catch(e) { console.error('Auto-advance failed:', e); }
+      }, 4000);
+    }
+  }
+  if(game.status === 'finished') {
+    if(mode === 'host') {
+      showHostEndScreen();
+    } else {
+      showPlayerEndScreen(game);
+    }
+  }
+}
 
-  document.getElementById('hostDashCount').textContent = `Q ${idx} / 20`;
-  document.getElementById('hostProgressFill').style.width = (idx/20*100) + '%';
-  document.getElementById('hostQNum').textContent = `QUESTION ${String(idx).padStart(2,'0')}`;
+/* ══════════════════════════════════════════
+   HOST QUESTION VIEW
+══════════════════════════════════════════ */
+function loadHostQuestion(game) {
+  const questions = game.questions;
+  const idx = game.current_question;
+  const q = questions[idx];
+
+  document.getElementById('hostDashCount').textContent = `Q ${idx+1} / ${questions.length}`;
+  document.getElementById('hostProgressFill').style.width = ((idx+1)/questions.length*100) + '%';
+  document.getElementById('hostQNum').textContent = `QUESTION ${String(idx+1).padStart(2,'0')}`;
   document.getElementById('hostQuestionText').textContent = q.q;
 
   const tag = document.getElementById('hostTopicTag');
   tag.textContent = q.topicLabel; tag.className = 'host-topic-tag';
   tag.classList.add(q.topic==='tech'?'tag-tech':q.topic==='f1'?'tag-f1':'tag-ninja');
 
-  // Options — correct one highlighted immediately
   const grid = document.getElementById('hostOptionsGrid');
   grid.innerHTML = '';
   ['A','B','C','D'].forEach((L,i) => {
@@ -1383,139 +1536,259 @@ function loadHostQuestion() {
     grid.appendChild(div);
   });
 
-  // Answer reveal banner
   document.getElementById('hostCorrectAnswer').textContent = q.opts[q.ans];
+  document.getElementById('hostAnswerReveal').style.display = 'flex';
 
-  // Next button label
+  // Timer for host — auto-triggers reveal
+  startHostTimer(game);
+
+  // Hide next button during timer
   const nb = document.getElementById('hostNextBtn');
-  nb.textContent = currentQ < shuffledQ.length-1 ? 'NEXT QUESTION →' : 'SEE FINAL SCORES 🏁';
+  nb.style.display = 'none';
+  nb.onclick = null;
 }
 
-function hostNextQuestion() {
-  currentQ++;
-  if(currentQ >= shuffledQ.length) { showHostEndScreen(); return; }
-  loadHostQuestion();
+function startHostTimer(game) {
+  clearHostTimer();
+  timerSeconds = 15;
+  updateHostTimerUI(timerSeconds);
+
+  timerInterval = setInterval(() => {
+    timerSeconds--;
+    updateHostTimerUI(timerSeconds);
+    if(timerSeconds <= 0) {
+      clearHostTimer();
+      triggerReveal(game.current_question);
+    }
+  }, 1000);
 }
 
-const questions = [
-  // TECH
-  {topic:'tech',topicLabel:'💻 TECHNOLOGY',q:'What does "CPU" stand for?',opts:['Central Processing Unit','Computer Power Unit','Core Program Utility','Central Program Uplink'],ans:0},
-  {topic:'tech',topicLabel:'💻 TECHNOLOGY',q:'Which company made the iPhone?',opts:['Samsung','Microsoft','Apple','Google'],ans:2},
-  {topic:'tech',topicLabel:'💻 TECHNOLOGY',q:'What does "HTML" stand for?',opts:['Hyper Transfer Markup Language','HyperText Markup Language','High-Tech Machine Learning','Home Text Method Language'],ans:1},
-  {topic:'tech',topicLabel:'💻 TECHNOLOGY',q:'What is the world\'s most popular search engine?',opts:['Bing','Yahoo','DuckDuckGo','Google'],ans:3},
-  {topic:'tech',topicLabel:'💻 TECHNOLOGY',q:'What does "Wi-Fi" allow you to do?',opts:['Print wirelessly','Connect to the internet without cables','Charge devices wirelessly','Play video games faster'],ans:1},
-  {topic:'tech',topicLabel:'💻 TECHNOLOGY',q:'What is the name of Elon Musk\'s electric car company?',opts:['Rivian','Tesla','Lucid','Nikola'],ans:1},
-  {topic:'tech',topicLabel:'💻 TECHNOLOGY',q:'In programming, what is a "bug"?',opts:['A virus attack','An error or flaw in code','A type of computer hardware','A deleted file'],ans:1},
-  // F1
-  {topic:'f1',topicLabel:'🏎️ FORMULA 1',q:'Which team does Max Verstappen drive for?',opts:['Ferrari','McLaren','Red Bull Racing','Mercedes'],ans:2},
-  {topic:'f1',topicLabel:'🏎️ FORMULA 1',q:'How many wheels does a Formula 1 car have?',opts:['4','6','8','3'],ans:0},
-  {topic:'f1',topicLabel:'🏎️ FORMULA 1',q:'Which country hosts the Monaco Grand Prix?',opts:['France','Italy','Monaco','Spain'],ans:2},
-  {topic:'f1',topicLabel:'🏎️ FORMULA 1',q:'What flag signals the end of a race in F1?',opts:['Red','Yellow','Blue','Chequered'],ans:3},
-  {topic:'f1',topicLabel:'🏎️ FORMULA 1',q:'Which driver has won the most F1 World Championships?',opts:['Ayrton Senna','Lewis Hamilton','Michael Schumacher','Sebastian Vettel'],ans:1},
-  {topic:'f1',topicLabel:'🏎️ FORMULA 1',q:'What does DRS stand for in Formula 1?',opts:['Dynamic Racing System','Drag Reduction System','Driver Response Sensor','Downforce Reduction Speed'],ans:1},
-  {topic:'f1',topicLabel:'🏎️ FORMULA 1',q:'Which team is nicknamed the "Scuderia" and races in famous red cars?',opts:['Mercedes','Ferrari','Red Bull','Alpine'],ans:1},
-  // NINJAGO
-  {topic:'ninja',topicLabel:'🥷 NINJAGO',q:'Which ninja is considered the leader and first masters Spinjitzu?',opts:['Zane','Cole','Kai','Lloyd'],ans:3},
-  {topic:'ninja',topicLabel:'🥷 NINJAGO',q:'What element does Kai control in Ninjago?',opts:['Earth','Water','Fire','Lightning'],ans:2},
-  {topic:'ninja',topicLabel:'🥷 NINJAGO',q:'Who is the main villain in the very first Ninjago season?',opts:['The Overlord','Lord Garmadon','Pythor','Morro'],ans:1},
-  {topic:'ninja',topicLabel:'🥷 NINJAGO',q:'What is the special spinning fighting technique in Ninjago?',opts:['Spinjitzu','Ninjitsu','Cyclone Strike','Tornado Spin'],ans:0},
-  {topic:'ninja',topicLabel:'🥷 NINJAGO',q:'What colour is Zane\'s ninja suit?',opts:['Black','Blue','White','Red'],ans:2},
-  {topic:'ninja',topicLabel:'🥷 NINJAGO',q:'Who is Sensei Wu\'s brother and main enemy at the start of the series?',opts:['The Overlord','Lord Garmadon','Pythor','Morro'],ans:1},
-];
-
-function shuffle(a){ for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]];}return a; }
-
-let shuffledQ, currentQ, score, answered;
-
-function init(){
-  shuffledQ=shuffle([...questions]); currentQ=0; score=0; answered=false;
-  document.getElementById('scoreDisplay').textContent=0;
+function clearHostTimer() {
+  if(timerInterval) { clearInterval(timerInterval); timerInterval = null; }
 }
 
-/* ──────────────────────────────────────
-   SCREENS
-────────────────────────────────────── */
-function showScreen(id){
-  document.querySelectorAll('.screen').forEach(s=>s.classList.remove('active'));
-  document.getElementById('screen-'+id).classList.add('active');
+function updateHostTimerUI(secs) {
+  const pct = (secs / 15) * 100;
+  const fill = document.getElementById('hostProgressFill');
+  if(fill) {
+    const color = secs > 8 ? '#aaff00' : secs > 4 ? '#ffaa00' : '#ff4444';
+    fill.style.background = color;
+    fill.style.width = pct + '%';
+  }
 }
 
-/* ──────────────────────────────────────
-   COUNTDOWN
-────────────────────────────────────── */
-function startCountdown(){
-  init(); showScreen('countdown');
-  let count=3;
-  const el=document.getElementById('countNum');
-  const tick=()=>{
-    el.style.animation='none'; el.offsetHeight;
-    el.style.animation='countPop 1s cubic-bezier(0.22,1,0.36,1)';
-    el.textContent = count===0 ? 'GO! 🚀' : count;
-    if(count<0){ showScreen('quiz'); loadQuestion(); return; }
-    count--; setTimeout(tick,1000);
-  };
-  tick();
+async function triggerReveal(questionIdx) {
+  try {
+    await db.from('games').update({ status: 'revealed', revealed: true }).eq('code', GAME_CODE);
+  } catch(e) { console.error('Reveal failed:', e); }
 }
 
-/* ──────────────────────────────────────
-   LOAD QUESTION
-────────────────────────────────────── */
-function loadQuestion(){
-  answered=false;
-  const q=shuffledQ[currentQ], idx=currentQ+1;
-  document.getElementById('progressLabel').textContent=`QUESTION ${idx} / 20`;
-  document.getElementById('progressFill').style.width=(idx/20*100)+'%';
-  document.getElementById('qNumber').textContent=`QUESTION ${String(idx).padStart(2,'0')}`;
-  document.getElementById('questionText').textContent=q.q;
+/* ══════════════════════════════════════════
+   PLAYER QUESTION VIEW
+══════════════════════════════════════════ */
+function loadPlayerQuestion(game) {
+  clearHostTimer();
+  localAnswered = false;
+  const questions = game.questions;
+  const idx = game.current_question;
+  const q = questions[idx];
+  const total = questions.length;
 
-  const tag=document.getElementById('topicTag');
-  tag.textContent=q.topicLabel; tag.className='topic-tag';
+  document.getElementById('progressLabel').textContent = `QUESTION ${idx+1} / ${total}`;
+  document.getElementById('progressFill').style.width = ((idx+1)/total*100) + '%';
+  document.getElementById('qNumber').textContent = `QUESTION ${String(idx+1).padStart(2,'0')}`;
+  document.getElementById('questionText').textContent = q.q;
+  document.getElementById('scoreDisplay').textContent = localScore;
+
+  const tag = document.getElementById('topicTag');
+  tag.textContent = q.topicLabel; tag.className = 'topic-tag';
   tag.classList.add(q.topic==='tech'?'tag-tech':q.topic==='f1'?'tag-f1':'tag-ninja');
 
-  const grid=document.getElementById('optionsGrid'); grid.innerHTML='';
-  ['A','B','C','D'].forEach((L,i)=>{
-    const btn=document.createElement('button');
-    btn.className='option-btn';
-    btn.innerHTML=`<div class="option-letter">${L}</div><span>${q.opts[i]}</span>`;
-    btn.onclick=()=>selectAnswer(i,btn);
+  const grid = document.getElementById('optionsGrid'); grid.innerHTML = '';
+  ['A','B','C','D'].forEach((L,i) => {
+    const btn = document.createElement('button');
+    btn.className = 'option-btn';
+    btn.innerHTML = `<div class="option-letter">${L}</div><span>${q.opts[i]}</span>`;
+    btn.onclick = () => selectAnswer(i, btn, game);
     grid.appendChild(btn);
   });
 
-  document.getElementById('feedbackBanner').className='feedback-banner';
-  document.getElementById('nextBtn').className='next-btn';
+  document.getElementById('feedbackBanner').className = 'feedback-banner';
+  document.getElementById('nextBtn').className = 'next-btn';
+
+  // Player timer (visual only)
+  startPlayerTimer();
 }
 
-/* ──────────────────────────────────────
-   SELECT ANSWER
-────────────────────────────────────── */
-function selectAnswer(chosen,btn){
-  if(answered) return; answered=true;
-  const q=shuffledQ[currentQ];
-  const btns=document.querySelectorAll('.option-btn');
-  btns.forEach(b=>b.disabled=true);
-  const fb=document.getElementById('feedbackBanner');
-  const nb=document.getElementById('nextBtn');
+let playerTimerInterval = null;
+function startPlayerTimer() {
+  if(playerTimerInterval) clearInterval(playerTimerInterval);
+  let secs = 15;
+  const fill = document.getElementById('progressFill');
+  const origWidth = fill ? fill.style.width : '5%';
 
-  if(chosen===q.ans){
-    score++; document.getElementById('scoreDisplay').textContent=score;
+  playerTimerInterval = setInterval(() => {
+    secs--;
+    if(fill) {
+      const color = secs > 8 ? '#00f5ff' : secs > 4 ? '#ffaa00' : '#ff4444';
+      fill.style.background = `linear-gradient(90deg, ${color}, ${color})`;
+    }
+    if(secs <= 0) {
+      clearInterval(playerTimerInterval);
+      // Auto-disable buttons when time runs out
+      document.querySelectorAll('.option-btn').forEach(b => b.disabled = true);
+    }
+  }, 1000);
+}
+
+async function selectAnswer(chosen, btn, game) {
+  if(localAnswered) return;
+  localAnswered = true;
+  if(playerTimerInterval) clearInterval(playerTimerInterval);
+
+  const q = game.questions[game.current_question];
+  const btns = document.querySelectorAll('.option-btn');
+  btns.forEach(b => b.disabled = true);
+
+  const fb = document.getElementById('feedbackBanner');
+
+  if(chosen === q.ans) {
+    localScore++;
+    document.getElementById('scoreDisplay').textContent = localScore;
     btn.classList.add('correct');
-    fb.innerHTML='✅ Correct! Brilliant! 🎉';
-    fb.className='feedback-banner show right';
+    fb.innerHTML = '✅ Correct! Brilliant! 🎉';
+    fb.className = 'feedback-banner show right';
     starBurst();
+    // Save score update to DB
+    await updateScoreInDB(localScore, game.current_question + 1);
   } else {
     btn.classList.add('wrong');
     btns[q.ans].classList.add('reveal-correct');
-    fb.innerHTML=`❌ Not quite! The correct answer was: <strong>${q.opts[q.ans]}</strong>`;
-    fb.className='feedback-banner show wrong-fb';
+    fb.innerHTML = `❌ Not quite! Waiting for next question...`;
+    fb.className = 'feedback-banner show wrong-fb';
   }
-
-  nb.textContent=currentQ<shuffledQ.length-1?'NEXT QUESTION →':'SEE RESULTS 🏁';
-  nb.className='next-btn show';
 }
 
-/* ──────────────────────────────────────
+async function updateScoreInDB(score, questionsDone) {
+  try {
+    const { data } = await db.from('games').select('scores').eq('code', GAME_CODE).single();
+    if(data) {
+      const scores = { ...data.scores, [loggedInName]: score };
+      await db.from('games').update({ scores }).eq('code', GAME_CODE);
+    }
+  } catch(e) { console.error('Score update failed:', e); }
+}
+
+function revealPlayerAnswer(game) {
+  if(localAnswered) return; // already answered — nothing to do
+  // Time ran out, reveal correct answer
+  const q = game.questions[game.current_question];
+  const btns = document.querySelectorAll('.option-btn');
+  btns.forEach(b => b.disabled = true);
+  if(btns[q.ans]) btns[q.ans].classList.add('reveal-correct');
+  const fb = document.getElementById('feedbackBanner');
+  fb.innerHTML = `⏱️ Time's up! The answer was: <strong>${q.opts[q.ans]}</strong>`;
+  fb.className = 'feedback-banner show wrong-fb';
+}
+
+/* ══════════════════════════════════════════
+   LEADERBOARD
+══════════════════════════════════════════ */
+async function showLeaderboard(game) {
+  const scores = game.scores || {};
+  const sorted = Object.entries(scores).sort((a,b) => b[1]-a[1]);
+  const total = game.questions ? game.questions.length : 20;
+
+  let html = `<div style="font-family:'Orbitron',monospace;font-size:0.7rem;letter-spacing:3px;color:rgba(0,200,255,0.6);margin-bottom:16px;text-align:center;">🏆 LIVE LEADERBOARD</div>`;
+  sorted.forEach(([name, score], i) => {
+    const medal = i===0?'🥇':i===1?'🥈':i===2?'🥉':'⚡';
+    const isMe = name === loggedInName;
+    html += `<div style="display:flex;align-items:center;gap:12px;padding:10px 14px;border-radius:10px;margin-bottom:8px;background:${isMe?'rgba(0,200,255,0.15)':'rgba(255,255,255,0.05)'};border:1px solid ${isMe?'rgba(0,200,255,0.4)':'rgba(255,255,255,0.08)'}">
+      <span style="font-size:1.2rem">${medal}</span>
+      <span style="flex:1;font-weight:700;color:${isMe?'#00e5ff':'rgba(220,240,255,0.9)'};font-family:'Rajdhani',sans-serif">${name}${isMe?' (you)':''}</span>
+      <span style="font-family:'Orbitron',monospace;font-size:0.9rem;color:#aaff00;font-weight:700">${score}/${total}</span>
+    </div>`;
+  });
+
+  document.getElementById('endTitle').textContent = 'LEADERBOARD';
+  document.getElementById('trophyIcon').textContent = '🏆';
+  document.getElementById('scoreSection').style.display = 'none';
+  document.getElementById('endMsg').innerHTML = html;
+  showScreen('end');
+  setTimeout(()=>{ for(let i=0;i<16;i++) setTimeout(starBurst,i*100); },350);
+}
+
+/* ══════════════════════════════════════════
+   END SCREENS
+══════════════════════════════════════════ */
+async function showPlayerEndScreen(game) {
+  if(playerTimerInterval) clearInterval(playerTimerInterval);
+  // Save final score
+  try {
+    await db.from('quiz_scores').insert({
+      player_name: loggedInName,
+      score: localScore,
+      total_questions: game.questions ? game.questions.length : 20
+    });
+  } catch(e) { console.error('Final score save failed:', e); }
+
+  // Show leaderboard for 5 seconds then personal end screen
+  await showLeaderboard(game);
+
+  setTimeout(() => {
+    showPersonalEndScreen();
+  }, 5000);
+}
+
+function showPersonalEndScreen() {
+  const total = 20;
+  const pct = localScore / total;
+  const name = loggedInName || 'You';
+  let trophy, title, msg, quote;
+
+  if(pct === 1){
+    trophy='🏆🔥'; title='PERFECT SCORE!';
+    msg=`${name} — 20/20! FLAWLESS. Max Verstappen-level performance. Pure legend. 🏎️⚡`;
+    quote=`"The harder you work for something, the greater you'll feel when you achieve it." — Anonymous`;
+  } else if(pct >= 0.85){
+    trophy='🥇'; title='OUTSTANDING!';
+    msg=`${name} — ${localScore}/20! Seriously impressive across tech, F1 and Ninjago. Just a couple got past you. Come back and go perfect! 🔥`;
+    quote=`"Success is no accident. It is hard work, perseverance, and learning." — Pelé`;
+  } else if(pct >= 0.70){
+    trophy='🥈'; title='BRILLIANT!';
+    msg=`${name} — ${localScore}/20! Solid knowledge across some seriously tricky topics. A little more practice and you're unstoppable. 💪`;
+    quote=`"It always seems impossible until it's done." — Nelson Mandela`;
+  } else if(pct >= 0.50){
+    trophy='🥉'; title='WELL DONE!';
+    msg=`${name} — ${localScore}/20! Great effort! F1, Ninjago AND tech is a tough combo. Keep it up! 🎉`;
+    quote=`"The secret of getting ahead is getting started." — Mark Twain`;
+  } else {
+    trophy='🌟'; title='NICE TRY!';
+    msg=`${name} — ${localScore}/20! Every champion starts somewhere. Watch some F1, enjoy some Ninjago, and come back stronger. 🚀`;
+    quote=`"Our greatest glory is not in never falling, but in rising every time we fall." — Confucius`;
+  }
+
+  document.getElementById('trophyIcon').textContent = trophy;
+  document.getElementById('endTitle').textContent = title;
+  document.getElementById('scoreSection').style.display = 'block';
+  document.getElementById('finalScore').textContent = localScore;
+  document.getElementById('endMsg').innerHTML = `<div style="margin-bottom:14px">${msg}</div><div style="font-style:italic;color:rgba(0,220,255,0.7);font-size:0.9rem;border-top:1px solid rgba(255,255,255,0.1);padding-top:12px">${quote}</div>`;
+  showScreen('end');
+}
+
+function showHostEndScreen() {
+  clearHostTimer();
+  showScreen('end');
+  document.getElementById('scoreSection').style.display = 'none';
+  document.getElementById('trophyIcon').textContent = '🎉';
+  document.getElementById('endTitle').textContent = "THAT'S A WRAP!";
+  document.getElementById('endMsg').textContent = `Brilliant hosting, ${loggedInName}! 👑 You guided everyone through all 20 questions like a true Gamesmaster. Hope the Tech Bros had an amazing time! 🏎️🥷💻`;
+  setTimeout(()=>{ for(let i=0;i<16;i++) setTimeout(starBurst,i*100); },350);
+}
+
+/* ══════════════════════════════════════════
    STAR BURST
-────────────────────────────────────── */
+══════════════════════════════════════════ */
 function starBurst(){
   const s=['⭐','✨','💫','🌟','⚡','🔥','🎉'];
   for(let i=0;i<12;i++){
@@ -1533,68 +1806,19 @@ function starBurst(){
   }
 }
 
-/* ──────────────────────────────────────
-   NEXT
-────────────────────────────────────── */
-function nextQuestion(){
-  currentQ++;
-  if(currentQ>=shuffledQ.length){ showEndScreen(); return; }
-  loadQuestion();
-}
-
-/* ──────────────────────────────────────
-   END — fully inclusive messages
-────────────────────────────────────── */
-function showEndScreen(){
-  showScreen('end');
-  document.getElementById('scoreSection').style.display = 'block';
-  document.getElementById('finalScore').textContent=score;
-  const pct=score/20;
-  const name = loggedInName ? loggedInName : 'You';
-  let trophy,title,msg;
-
-  if(pct===1){
-    trophy='🏆🔥'; title='PERFECT SCORE!';
-    msg=`${name} — 20/20! Are you even real?! 🤯 That was an absolutely FLAWLESS performance! Max would be proud on the track, Sensei Wu would bow in the dojo, and your knowledge is clearly running at full CPU speed! Legendary! 🏎️💻🥷⚡`;
-  } else if(pct>=0.85){
-    trophy='🥇'; title='OUTSTANDING!';
-    msg=`${name} — ${score}/20! That was seriously impressive! 🔥 You absolutely nailed it across tech, F1 and Ninjago. Just one or two sneaky ones got past you — come back and go for that perfect score!`;
-  } else if(pct>=0.70){
-    trophy='🥈'; title='BRILLIANT!';
-    msg=`${name} — ${score}/20! Really solid effort! 💪 You clearly know your stuff across some seriously tricky topics. A little more practice and you'll be unstoppable. Well done! 🌟`;
-  } else if(pct>=0.50){
-    trophy='🥉'; title='WELL DONE!';
-    msg=`${name} — ${score}/20! Great job! 🎉 You held your own across tech, racing and ninja knowledge — that's no small feat! Keep it up and the top score is yours next time. 💪`;
-  } else if(pct>=0.30){
-    trophy='😄'; title='NICE TRY!';
-    msg=`${name} — ${score}/20! Well done for having a go! 😄 These questions covered a LOT of ground — F1, Ninjago AND technology is tough! Every champion starts somewhere. Come back and smash it next time! 🚀`;
-  } else {
-    trophy='🌟'; title='WELL DONE FOR PLAYING!';
-    msg=`${name} — ${score}/20! The fact you played makes you a winner! 🌟 Even Kai had to train before he could master fire. Watch some F1, enjoy some Ninjago, and brush up on your tech — then come back stronger. You've absolutely got this! 💻🏎️🥷`;
-  }
-
-  document.getElementById('trophyIcon').textContent=trophy;
-  document.getElementById('endTitle').textContent=title;
-  document.getElementById('endMsg').textContent=msg;
-
-  setTimeout(()=>{ for(let i=0;i<16;i++) setTimeout(starBurst,i*100); },350);
-}
-
-function showHostEndScreen() {
-  showScreen('end');
-  document.getElementById('scoreSection').style.display = 'none';
-  document.getElementById('trophyIcon').textContent = '🎉';
-  document.getElementById('endTitle').textContent = "THAT'S A WRAP!";
-  document.getElementById('endMsg').textContent = `Brilliant hosting, ${loggedInName}! 👑 You guided everyone through all 20 questions like a true Gamesmaster. Hope everyone had an amazing time! 🏎️🥷💻`;
-  setTimeout(()=>{ for(let i=0;i<16;i++) setTimeout(starBurst,i*100); },350);
-}
-
-/* ──────────────────────────────────────
+/* ══════════════════════════════════════════
    RESTART
-────────────────────────────────────── */
-function restartQuiz(){ goToLogin(); }
+══════════════════════════════════════════ */
+function restartQuiz() {
+  localScore = 0;
+  localAnswered = false;
+  if(gameSubscription) { gameSubscription.unsubscribe(); gameSubscription = null; }
+  goToLogin();
+}
 
-init();
+// Boot
+goToLogin();
+
 </script>
 </body>
 </html>
