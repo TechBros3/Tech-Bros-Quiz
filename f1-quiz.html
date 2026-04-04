@@ -11,7 +11,7 @@
       --papaya: #ff8000; --dark: #05050e; --card: #0e0e1c; --green: #00e676;
     }
     * { margin:0; padding:0; box-sizing:border-box; }
-    *, *:hover { cursor: none !important; }
+    *, *:hover { cursor: auto; }
 
     #cursor {
       position:fixed; pointer-events:none; z-index:9999;
@@ -125,7 +125,7 @@
     .opt-btn::before { content:''; position:absolute; inset:0; background:linear-gradient(90deg,rgba(255,128,0,.08),transparent); opacity:0; transition:opacity .2s; }
     .opt-btn:hover:not(:disabled) { background:rgba(255,128,0,.1); border-color:rgba(255,128,0,.5); transform:translateY(-3px) scale(1.01); box-shadow:0 8px 24px rgba(255,106,0,.2); }
     .opt-btn:hover:not(:disabled)::before { opacity:1; }
-    .opt-btn:disabled { cursor:default !important; }
+    .opt-btn:disabled { cursor:not-allowed; }
     .opt-btn.correct { background:rgba(0,230,118,.1); border-color:var(--green); color:var(--green); box-shadow:0 0 20px rgba(0,230,118,.2); }
     .opt-btn.wrong   { background:rgba(232,0,28,.1);  border-color:var(--red);   color:#ff6b6b;      box-shadow:0 0 20px rgba(232,0,28,.15); }
     .opt-btn.reveal  { background:rgba(0,230,118,.05); border-color:rgba(0,230,118,.25); color:rgba(255,255,255,.32); }
