@@ -1484,8 +1484,13 @@ function subscribeToGame() {
       schema: 'public',
       table: 'games',
       filter: `code=eq.${GAME_CODE}`
-    }, (payload) => {
-      handleGameUpdate(payload.new);
+    }, async (payload) => {
+      // payload.new omits large JSONB fields — always fetch the full row
+      try {
+        const { data, error } = await db.from('games').select('*').eq('code', GAME_CODE).single();
+        if(error || !data) { console.error('Failed to fetch game:', error); return; }
+        handleGameUpdate(data);
+      } catch(e) { console.error('Subscription fetch error:', e); }
     })
     .subscribe();
 }
