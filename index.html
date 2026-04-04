@@ -756,7 +756,7 @@
           </div>
           <div class="login-field">
             <label class="login-label">Host Code</label>
-            <input class="login-input" id="playerCode" type="text" placeholder="Enter the code from your host..." maxlength="30" oninput="clearErr()">
+            <input class="login-input" id="playerCode" type="text" placeholder="Enter the code from your host..." maxlength="30" oninput="this.value=this.value.toUpperCase();clearErr()" style="text-transform:uppercase">
           </div>
           <div class="login-error" id="loginError"></div>
           <button class="login-submit" onclick="submitLogin()">LET'S GO ▶</button>
