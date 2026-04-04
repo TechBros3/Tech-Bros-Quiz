@@ -1379,7 +1379,7 @@ async function createAndLaunchGame() {
     document.getElementById('hostDashCode').textContent = GAME_CODE;
     showScreen('host');
     subscribeToGame();
-    loadHostLobby();
+    loadHostLobby({ [loggedInName]: { joined: new Date().toISOString() } });
 
   } catch(e) {
     console.error('Create game failed:', e);
@@ -1389,12 +1389,36 @@ async function createAndLaunchGame() {
   }
 }
 
-function loadHostLobby() {
-  // Show waiting state on host screen
-  document.getElementById('hostQuestionText').textContent = 'Waiting for players to join...';
-  document.getElementById('hostOptionsGrid').innerHTML = '<div style="color:rgba(170,255,0,0.6);font-family:Orbitron,monospace;font-size:0.8rem;letter-spacing:2px;padding:10px 0;">Share code <strong style="color:#aaff00">BROS</strong> with players</div>';
+function loadHostLobby(players) {
+  const playerList = players ? Object.keys(players) : [];
+  const count = playerList.length;
+
+  document.getElementById('hostQuestionText').textContent = count <= 1
+    ? 'Waiting for players to join...'
+    : `${count - 1} player${count - 1 === 1 ? '' : 's'} joined!`;
+
+  const avatarColors = ['#00e5ff','#aaff00','#ff6b00','#ff2d78','#aa55ff','#ffdd00'];
+  const playerHTML = playerList
+    .filter(n => n !== loggedInName)
+    .map((name, i) => `
+      <div style="display:flex;align-items:center;gap:10px;padding:8px 12px;border-radius:10px;background:rgba(0,200,255,0.08);border:1px solid rgba(0,200,255,0.2);margin-bottom:6px;">
+        <div style="width:32px;height:32px;border-radius:50%;background:${avatarColors[i % avatarColors.length]};display:flex;align-items:center;justify-content:center;font-family:'Orbitron',monospace;font-size:0.75rem;font-weight:900;color:#001133;flex-shrink:0">${name[0].toUpperCase()}</div>
+        <span style="font-family:'Rajdhani',sans-serif;font-weight:700;color:rgba(220,240,255,0.9);font-size:1rem">${name}</span>
+        <span style="margin-left:auto;font-size:0.75rem;color:rgba(0,200,255,0.6)">✅ READY</span>
+      </div>`)
+    .join('');
+
+  document.getElementById('hostOptionsGrid').innerHTML = `
+    <div style="grid-column:1/-1">
+      <div style="font-family:'Orbitron',monospace;font-size:0.6rem;letter-spacing:4px;color:rgba(170,255,0,0.6);margin-bottom:12px;text-transform:uppercase;">
+        Players in lobby — share code <span style="color:#aaff00;font-size:0.75rem">BROS</span>
+      </div>
+      ${playerHTML || '<div style="color:rgba(130,170,210,0.4);font-size:0.9rem;font-family:Rajdhani,sans-serif;padding:8px 0;">No players yet — waiting...</div>'}
+    </div>`;
+
   document.getElementById('hostAnswerReveal').style.display = 'none';
-  document.getElementById('hostNextBtn').textContent = '▶ START QUIZ';
+  document.getElementById('hostNextBtn').textContent = count <= 1 ? '▶ START ANYWAY' : `▶ START QUIZ (${count - 1} PLAYER${count - 1 === 1 ? '' : 'S'})`;
+  document.getElementById('hostNextBtn').style.display = 'block';
   document.getElementById('hostNextBtn').onclick = hostStartQuiz;
 }
 
@@ -1467,6 +1491,11 @@ function subscribeToGame() {
 }
 
 function handleGameUpdate(game) {
+  if(game.status === 'lobby') {
+    if(mode === 'host') {
+      loadHostLobby(game.players);
+    }
+  }
   if(game.status === 'question') {
     if(mode === 'host') {
       loadHostQuestion(game);
