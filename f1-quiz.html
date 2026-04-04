@@ -1,0 +1,494 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>F1 Beginner Quiz 🏎️</title>
+  <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@700;900&family=Rajdhani:wght@400;600;700&display=swap" rel="stylesheet"/>
+  <style>
+    :root {
+      --red: #e8001c; --orange: #ff6a00; --yellow: #ffd200;
+      --papaya: #ff8000; --dark: #05050e; --card: #0e0e1c; --green: #00e676;
+    }
+    * { margin:0; padding:0; box-sizing:border-box; }
+    *, *:hover { cursor: none !important; }
+
+    #cursor {
+      position:fixed; pointer-events:none; z-index:9999;
+      font-size:1.6rem; transform:translate(-50%,-50%);
+      filter:drop-shadow(0 0 8px var(--orange));
+      will-change:left,top;
+    }
+    #cursor-trail {
+      position:fixed; pointer-events:none; z-index:9998;
+      width:28px; height:6px; border-radius:99px;
+      background:linear-gradient(90deg,transparent,rgba(255,128,0,.5));
+      transform:translate(-100%,-50%);
+      transition:left .12s ease,top .12s ease;
+    }
+
+    body {
+      background:var(--dark); font-family:'Rajdhani',sans-serif;
+      color:white; min-height:100vh; overflow-x:hidden;
+      display:flex; flex-direction:column; align-items:center; justify-content:center;
+      padding:30px 16px 90px;
+    }
+
+    #bg-canvas { position:fixed; inset:0; z-index:0; pointer-events:none; }
+    .bg-glow {
+      position:fixed; inset:0; z-index:0; pointer-events:none;
+      background:
+        radial-gradient(ellipse 70% 45% at 50% -5%,rgba(232,0,28,.18) 0%,transparent 65%),
+        radial-gradient(ellipse 50% 35% at 15% 100%,rgba(255,128,0,.1) 0%,transparent 60%),
+        radial-gradient(ellipse 40% 30% at 90% 80%,rgba(255,210,0,.06) 0%,transparent 55%);
+    }
+
+    /* ── TRACK ── */
+    .racetrack { position:fixed; bottom:0; left:0; width:100%; height:58px; z-index:10; pointer-events:none; overflow:hidden; }
+    .track-road { position:absolute; bottom:0; width:100%; height:26px; background:#0c0c22; border-top:2px solid #1e1e3a; }
+    .track-kerb { position:absolute; bottom:26px; width:200%; height:5px; background:repeating-linear-gradient(90deg,var(--red) 0,var(--red) 16px,white 16px,white 32px); animation:kerbScroll .6s linear infinite; opacity:.55; }
+    @keyframes kerbScroll{from{transform:translateX(0)}to{transform:translateX(-50%)}}
+    .track-dashes { position:absolute; bottom:9px; width:200%; height:3px; background:repeating-linear-gradient(90deg,transparent 0,transparent 30px,rgba(255,210,0,.55) 30px,rgba(255,210,0,.55) 58px); animation:dashMove 1.1s linear infinite; }
+    @keyframes dashMove{from{transform:translateX(0)}to{transform:translateX(-50%)}}
+    .car { position:absolute; bottom:24px; font-size:2rem; filter:drop-shadow(0 0 12px var(--orange)); animation:carDrive 5s linear infinite; }
+    .car2 { font-size:1.4rem; opacity:.55; animation:carDrive 8s linear infinite; animation-delay:-3.2s; }
+    @keyframes carDrive{from{left:-80px}to{left:calc(100% + 80px)}}
+
+    /* ── LAYOUT ── */
+    .quiz-wrap { position:relative; z-index:1; width:100%; max-width:640px; }
+
+    /* ── HEADER ── */
+    .quiz-header { text-align:center; margin-bottom:28px; animation:fadeDown .6s ease both; }
+    .flag-row { display:flex; justify-content:center; gap:5px; margin-bottom:14px; }
+    .fsq { width:20px; height:20px; border-radius:3px; }
+    .fsq:nth-child(odd){background:white} .fsq:nth-child(even){background:#111}
+    .quiz-title {
+      font-family:'Orbitron',sans-serif; font-size:clamp(1.7rem,6vw,2.8rem);
+      font-weight:900; line-height:1.1; position:relative;
+      background:linear-gradient(135deg,var(--red),var(--orange),var(--yellow));
+      -webkit-background-clip:text; -webkit-text-fill-color:transparent; background-clip:text;
+    }
+    .quiz-title::after {
+      content:'F1 Beginner Quiz 🏁'; position:absolute; inset:0;
+      background:linear-gradient(135deg,var(--red),var(--orange),var(--yellow));
+      -webkit-background-clip:text; -webkit-text-fill-color:transparent; background-clip:text;
+      filter:blur(14px); opacity:.35; z-index:-1;
+    }
+    .quiz-sub { font-size:.92rem; color:rgba(255,255,255,.32); letter-spacing:4px; text-transform:uppercase; margin-top:5px; }
+
+    /* ── SCOREBOARD ── */
+    .scoreboard { display:flex; justify-content:center; gap:12px; margin-bottom:20px; animation:fadeDown .7s ease both .1s; flex-wrap:wrap; }
+    .sbox {
+      background:var(--card); border:1px solid rgba(255,255,255,.07);
+      border-radius:14px; padding:11px 16px; text-align:center; min-width:82px;
+      position:relative; overflow:hidden; box-shadow:0 4px 20px rgba(0,0,0,.4);
+    }
+    .sbox::before { content:''; position:absolute; top:0; left:0; right:0; height:2px; }
+    .sbox.correct::before  { background:var(--green); box-shadow:0 0 8px var(--green); }
+    .sbox.wrong::before    { background:var(--red);   box-shadow:0 0 8px var(--red); }
+    .sbox.progress::before { background:linear-gradient(90deg,var(--orange),var(--yellow)); }
+    .sbox-num { font-family:'Orbitron',sans-serif; font-size:1.75rem; font-weight:900; line-height:1; }
+    .sbox-num.green  { color:var(--green); text-shadow:0 0 14px rgba(0,230,118,.4); }
+    .sbox-num.red    { color:var(--red);   text-shadow:0 0 14px rgba(232,0,28,.4); }
+    .sbox-num.orange { color:var(--orange);text-shadow:0 0 14px rgba(255,106,0,.4); }
+    .sbox-label { font-size:.6rem; letter-spacing:3px; color:rgba(255,255,255,.25); text-transform:uppercase; margin-top:4px; }
+
+    /* ── PROGRESS BAR ── */
+    .progress-bar-wrap { background:rgba(255,255,255,.05); border-radius:99px; height:5px; margin-bottom:20px; overflow:hidden; box-shadow:inset 0 0 6px rgba(0,0,0,.5); }
+    .progress-bar-fill { height:100%; border-radius:99px; background:linear-gradient(90deg,var(--red),var(--orange),var(--yellow)); transition:width .5s cubic-bezier(.22,1,.36,1); box-shadow:0 0 10px var(--orange); }
+
+    /* ── QUESTION CARD ── */
+    .q-card {
+      background:var(--card); border:1px solid rgba(255,255,255,.07);
+      border-radius:22px; padding:26px 24px 20px;
+      position:relative; overflow:hidden;
+      box-shadow:0 0 0 1px rgba(255,106,0,.08),0 20px 60px rgba(0,0,0,.6),0 0 50px rgba(232,0,28,.08);
+      animation:fadeUp .5s ease both;
+    }
+    .q-card::before { content:''; position:absolute; top:0; left:0; right:0; height:3px; background:linear-gradient(90deg,var(--red),var(--orange),var(--yellow)); box-shadow:0 0 12px var(--orange); }
+    .q-card::after  { content:''; position:absolute; inset:0; border-radius:22px; background:linear-gradient(135deg,rgba(255,255,255,.02) 0%,transparent 50%,rgba(255,106,0,.03) 100%); pointer-events:none; }
+
+    .q-num { font-family:'Orbitron',sans-serif; font-size:.6rem; letter-spacing:4px; color:var(--orange); text-transform:uppercase; margin-bottom:8px; }
+    .q-emoji { font-size:2rem; margin-bottom:7px; display:block; }
+    .q-text { font-family:'Orbitron',sans-serif; font-size:clamp(.9rem,2.8vw,1.12rem); font-weight:700; color:white; line-height:1.45; margin-bottom:18px; }
+
+    /* ── OPTIONS ── */
+    .options { display:grid; grid-template-columns:1fr 1fr; gap:9px; }
+    @media(max-width:480px){.options{grid-template-columns:1fr}}
+    .opt-btn {
+      background:rgba(255,255,255,.035); border:1px solid rgba(255,255,255,.09);
+      border-radius:13px; padding:13px 14px; font-family:'Rajdhani',sans-serif;
+      font-size:.97rem; font-weight:600; color:white;
+      text-align:left; transition:background .15s,border-color .15s,transform .12s,box-shadow .15s;
+      display:flex; align-items:center; gap:9px; position:relative; overflow:hidden;
+    }
+    .opt-btn::before { content:''; position:absolute; inset:0; background:linear-gradient(90deg,rgba(255,128,0,.08),transparent); opacity:0; transition:opacity .2s; }
+    .opt-btn:hover:not(:disabled) { background:rgba(255,128,0,.1); border-color:rgba(255,128,0,.5); transform:translateY(-3px) scale(1.01); box-shadow:0 8px 24px rgba(255,106,0,.2); }
+    .opt-btn:hover:not(:disabled)::before { opacity:1; }
+    .opt-btn:disabled { cursor:default !important; }
+    .opt-btn.correct { background:rgba(0,230,118,.1); border-color:var(--green); color:var(--green); box-shadow:0 0 20px rgba(0,230,118,.2); }
+    .opt-btn.wrong   { background:rgba(232,0,28,.1);  border-color:var(--red);   color:#ff6b6b;      box-shadow:0 0 20px rgba(232,0,28,.15); }
+    .opt-btn.reveal  { background:rgba(0,230,118,.05); border-color:rgba(0,230,118,.25); color:rgba(255,255,255,.32); }
+    .opt-letter { font-family:'Orbitron',sans-serif; font-size:.66rem; font-weight:700; background:rgba(255,255,255,.07); border-radius:7px; padding:3px 7px; flex-shrink:0; letter-spacing:1px; }
+
+    /* ── FEEDBACK ── */
+    .feedback { margin-top:14px; border-radius:13px; padding:12px 16px; font-size:.95rem; font-weight:600; line-height:1.45; display:none; animation:popIn .3s cubic-bezier(.34,1.56,.64,1) both; }
+    .feedback.show   { display:block; }
+    .feedback.correct{ background:rgba(0,230,118,.08); border:1px solid rgba(0,230,118,.3); color:var(--green); }
+    .feedback.wrong  { background:rgba(232,0,28,.08);  border:1px solid rgba(232,0,28,.3);  color:#ff7070; }
+
+    /* ── NEXT BUTTON ── */
+    .next-btn { display:none; margin-top:13px; width:100%; padding:14px; background:linear-gradient(135deg,var(--red),var(--orange)); border:none; border-radius:13px; font-family:'Orbitron',sans-serif; font-size:.8rem; font-weight:700; letter-spacing:3px; color:white; transition:opacity .2s,transform .15s,box-shadow .2s; box-shadow:0 4px 20px rgba(232,0,28,.3); }
+    .next-btn:hover { opacity:.88; transform:translateY(-2px); box-shadow:0 8px 30px rgba(255,106,0,.4); }
+    .next-btn.show  { display:block; animation:fadeUp .3s ease both; }
+
+    /* ── RESULTS ── */
+    .results {
+      background:var(--card); border:1px solid rgba(255,255,255,.07);
+      border-radius:22px; padding:36px 28px; text-align:center;
+      position:relative; overflow:hidden;
+      box-shadow:0 0 80px rgba(255,128,0,.18),0 20px 60px rgba(0,0,0,.6);
+      display:none; animation:fadeUp .6s cubic-bezier(.22,1,.36,1) both;
+    }
+    .results::before { content:''; position:absolute; top:0; left:0; right:0; height:3px; background:linear-gradient(90deg,var(--papaya),var(--yellow)); box-shadow:0 0 16px var(--papaya); }
+    .results.show { display:block; }
+
+    .results-emoji { font-size:4.5rem; margin-bottom:12px; display:block; animation:bounce .7s ease infinite alternate; }
+    @keyframes bounce{from{transform:translateY(0) scale(1)}to{transform:translateY(-12px) scale(1.05)}}
+
+    .results-title { font-family:'Orbitron',sans-serif; font-size:clamp(1.3rem,4.5vw,1.9rem); font-weight:900; margin-bottom:6px; }
+
+    /* Grid position badge */
+    .grid-badge {
+      display:inline-block; margin:14px auto 6px;
+      padding:10px 28px; border-radius:14px; position:relative;
+    }
+    .grid-badge-p1  { background:linear-gradient(135deg,#b8860b,#ffd700); }
+    .grid-badge-p2  { background:linear-gradient(135deg,#7a7a8a,#c0c0c0); }
+    .grid-badge-p3  { background:linear-gradient(135deg,#7a4a1a,#cd7f32); }
+    .grid-badge-pts { background:linear-gradient(135deg,#1a1a3a,var(--orange)); border:1px solid rgba(255,128,0,.4); }
+    .grid-badge-mid { background:linear-gradient(135deg,#1a1a1a,#2a2a2a); border:1px solid rgba(255,255,255,.15); }
+    .grid-badge-dnf { background:linear-gradient(135deg,#2a0a0a,var(--red)); border:1px solid rgba(232,0,28,.4); }
+
+    .grid-pos-label { font-family:'Orbitron',sans-serif; font-size:.6rem; letter-spacing:4px; opacity:.75; text-transform:uppercase; margin-bottom:2px; }
+    .grid-pos-num   { font-family:'Orbitron',sans-serif; font-size:3rem; font-weight:900; line-height:1; }
+    .grid-pos-suffix{ font-family:'Orbitron',sans-serif; font-size:1.3rem; font-weight:700; opacity:.7; vertical-align:super; }
+
+    .results-score { font-family:'Orbitron',sans-serif; font-size:2.4rem; font-weight:900; line-height:1; margin:8px 0 4px; background:linear-gradient(135deg,var(--orange),var(--yellow)); -webkit-background-clip:text; -webkit-text-fill-color:transparent; background-clip:text; }
+    .results-score-label { font-size:.75rem; letter-spacing:3px; color:rgba(255,255,255,.3); text-transform:uppercase; margin-bottom:12px; }
+
+    .results-msg { font-size:1rem; color:rgba(255,255,255,.48); margin-bottom:24px; line-height:1.55; max-width:420px; margin-left:auto; margin-right:auto; }
+
+    /* breakdown pills */
+    .result-pills { display:flex; gap:10px; justify-content:center; flex-wrap:wrap; margin-bottom:22px; }
+    .rpill { font-family:'Orbitron',sans-serif; font-size:.65rem; letter-spacing:2px; padding:6px 14px; border-radius:99px; }
+    .rpill-green { background:rgba(0,230,118,.12); border:1px solid rgba(0,230,118,.3); color:var(--green); }
+    .rpill-red   { background:rgba(232,0,28,.12);  border:1px solid rgba(232,0,28,.3);  color:#ff7070; }
+
+    .restart-btn { padding:14px 38px; background:linear-gradient(135deg,var(--red),var(--orange)); border:none; border-radius:13px; font-family:'Orbitron',sans-serif; font-size:.78rem; font-weight:700; letter-spacing:3px; color:white; transition:opacity .2s,transform .15s,box-shadow .2s; box-shadow:0 4px 24px rgba(232,0,28,.35); }
+    .restart-btn:hover { opacity:.86; transform:translateY(-2px); box-shadow:0 8px 32px rgba(255,106,0,.45); }
+
+    @keyframes fadeDown{from{opacity:0;transform:translateY(-22px)}to{opacity:1;transform:translateY(0)}}
+    @keyframes fadeUp  {from{opacity:0;transform:translateY(22px)} to{opacity:1;transform:translateY(0)}}
+    @keyframes popIn   {from{opacity:0;transform:scale(.85)}       to{opacity:1;transform:scale(1)}}
+  </style>
+</head>
+<body>
+
+<div id="cursor">🏎️</div>
+<div id="cursor-trail"></div>
+<canvas id="bg-canvas"></canvas>
+<div class="bg-glow"></div>
+
+<div class="racetrack">
+  <div class="track-kerb"></div>
+  <div class="track-road"><div class="track-dashes"></div></div>
+  <div class="car">🏎️</div>
+  <div class="car car2">🏎️</div>
+</div>
+
+<div class="quiz-wrap">
+
+  <div class="quiz-header">
+    <div class="flag-row">
+      <div class="fsq"></div><div class="fsq"></div><div class="fsq"></div><div class="fsq"></div>
+      <div class="fsq"></div><div class="fsq"></div><div class="fsq"></div><div class="fsq"></div>
+      <div class="fsq"></div><div class="fsq"></div><div class="fsq"></div><div class="fsq"></div>
+    </div>
+    <div class="quiz-title">F1 Beginner Quiz 🏁</div>
+    <div class="quiz-sub">20 Questions · Where will you qualify?</div>
+  </div>
+
+  <div class="scoreboard">
+    <div class="sbox correct">
+      <div class="sbox-num green" id="score-correct">0</div>
+      <div class="sbox-label">Correct ✅</div>
+    </div>
+    <div class="sbox progress">
+      <div class="sbox-num orange" id="score-q">1 / 20</div>
+      <div class="sbox-label">Question</div>
+    </div>
+    <div class="sbox wrong">
+      <div class="sbox-num red" id="score-wrong">0</div>
+      <div class="sbox-label">Wrong ❌</div>
+    </div>
+  </div>
+
+  <div class="progress-bar-wrap">
+    <div class="progress-bar-fill" id="progress-bar" style="width:0%"></div>
+  </div>
+
+  <div class="q-card" id="q-card">
+    <div class="q-num" id="q-num">Question 1 of 20</div>
+    <span class="q-emoji" id="q-emoji"></span>
+    <div class="q-text" id="q-text"></div>
+    <div class="options" id="options"></div>
+    <div class="feedback" id="feedback"></div>
+    <button class="next-btn" id="next-btn">NEXT QUESTION →</button>
+  </div>
+
+  <div class="results" id="results">
+    <span class="results-emoji" id="results-emoji"></span>
+    <div class="results-title" id="results-title"></div>
+    <div class="grid-badge" id="grid-badge">
+      <div class="grid-pos-label">Grid Position</div>
+      <div><span class="grid-pos-num" id="grid-pos-num">P1</span><span class="grid-pos-suffix" id="grid-pos-suffix">ST</span></div>
+    </div>
+    <div class="results-score" id="results-score"></div>
+    <div class="results-score-label">out of 20 questions</div>
+    <div class="result-pills">
+      <span class="rpill rpill-green" id="rpill-correct"></span>
+      <span class="rpill rpill-red"   id="rpill-wrong"></span>
+    </div>
+    <div class="results-msg" id="results-msg"></div>
+    <button class="restart-btn" onclick="restart()">🔄 &nbsp;RACE AGAIN</button>
+  </div>
+
+</div>
+
+<script>
+/* ── CURSOR ── */
+const cursor = document.getElementById('cursor');
+const trail  = document.getElementById('cursor-trail');
+document.addEventListener('mousemove', e => {
+  cursor.style.left = e.clientX+'px'; cursor.style.top = e.clientY+'px';
+  trail.style.left  = e.clientX+'px'; trail.style.top  = e.clientY+'px';
+});
+document.addEventListener('mousedown', () => { cursor.style.transform='translate(-50%,-50%) scale(1.3)'; cursor.style.filter='drop-shadow(0 0 16px var(--orange))'; });
+document.addEventListener('mouseup',   () => { cursor.style.transform='translate(-50%,-50%) scale(1)';   cursor.style.filter='drop-shadow(0 0 8px var(--orange))'; });
+
+/* ── CANVAS BG ── */
+const canvas = document.getElementById('bg-canvas');
+const ctx = canvas.getContext('2d');
+function resize(){ canvas.width=window.innerWidth; canvas.height=window.innerHeight; }
+resize(); window.addEventListener('resize', resize);
+const COLORS=['rgba(232,0,28,','rgba(255,106,0,','rgba(255,210,0,','rgba(255,128,0,','rgba(255,255,255,'];
+class Particle{
+  constructor(type){ this.type=type||(Math.random()<.7?'star':'spark'); this.reset(true); }
+  reset(init){
+    if(this.type==='star'){
+      this.x=Math.random()*canvas.width; this.y=init?Math.random()*canvas.height:-4;
+      this.r=.5+Math.random()*1.4; this.speed=.08+Math.random()*.25;
+      this.color=COLORS[Math.floor(Math.random()*COLORS.length)];
+      this.alpha=.2+Math.random()*.6; this.twinkle=Math.random()*Math.PI*2;
+    } else {
+      this.x=-300; this.y=Math.random()*canvas.height;
+      this.w=40+Math.random()*180; this.h=.5+Math.random()*1.5;
+      this.speed=4+Math.random()*8;
+      this.color=COLORS[Math.floor(Math.random()*3)]; this.alpha=.06+Math.random()*.18;
+    }
+  }
+  update(){
+    if(this.type==='star'){ this.y+=this.speed; this.twinkle+=.04; if(this.y>canvas.height+4)this.reset(false); }
+    else{ this.x+=this.speed; if(this.x>canvas.width+300)this.reset(false); }
+  }
+  draw(){
+    if(this.type==='star'){
+      const a=this.alpha*(.7+.3*Math.sin(this.twinkle));
+      ctx.beginPath(); ctx.arc(this.x,this.y,this.r,0,Math.PI*2);
+      ctx.fillStyle=this.color+a+')'; ctx.fill();
+    } else {
+      const g=ctx.createLinearGradient(this.x,0,this.x+this.w,0);
+      g.addColorStop(0,this.color+'0)'); g.addColorStop(.4,this.color+this.alpha+')'); g.addColorStop(1,this.color+'0)');
+      ctx.fillStyle=g; ctx.fillRect(this.x,this.y,this.w,this.h);
+    }
+  }
+}
+const DOTS=[];
+for(let i=0;i<28;i++) DOTS.push({x:Math.random()*window.innerWidth,y:Math.random()*window.innerHeight,pulse:Math.random()*Math.PI*2,r:1+Math.random()*2,color:COLORS[Math.floor(Math.random()*COLORS.length)]});
+const parts=[];
+for(let i=0;i<120;i++) parts.push(new Particle('star'));
+for(let i=0;i<25;i++)  parts.push(new Particle('spark'));
+let ripples=[];
+document.addEventListener('click',e=>ripples.push({x:e.clientX,y:e.clientY,r:0,alpha:.6}));
+function drawBg(){
+  ctx.clearRect(0,0,canvas.width,canvas.height);
+  ctx.strokeStyle='rgba(255,255,255,0.022)'; ctx.lineWidth=1;
+  for(let x=0;x<canvas.width;x+=80){ctx.beginPath();ctx.moveTo(x,0);ctx.lineTo(x,canvas.height);ctx.stroke();}
+  for(let y=0;y<canvas.height;y+=80){ctx.beginPath();ctx.moveTo(0,y);ctx.lineTo(canvas.width,y);ctx.stroke();}
+  DOTS.forEach(d=>{d.pulse+=.025;const a=.15+.2*Math.sin(d.pulse);ctx.beginPath();ctx.arc(d.x,d.y,d.r,0,Math.PI*2);ctx.fillStyle=d.color+a+')';ctx.fill();});
+  parts.forEach(p=>{p.update();p.draw();});
+  ripples=ripples.filter(r=>r.alpha>0);
+  ripples.forEach(r=>{r.r+=4;r.alpha-=.025;ctx.beginPath();ctx.arc(r.x,r.y,r.r,0,Math.PI*2);ctx.strokeStyle=`rgba(255,128,0,${r.alpha})`;ctx.lineWidth=2;ctx.stroke();});
+  requestAnimationFrame(drawBg);
+}
+drawBg();
+
+/* ── QUESTIONS ── */
+const questions = [
+  { emoji:"🏁", question:"How many cars start on the F1 grid?", options:["16","18","20","22"], answer:2, correct:"✅ Spot on! 10 teams × 2 drivers = 20 cars on the grid.", wrong:"❌ It's 20! 10 teams each field 2 drivers." },
+  { emoji:"🚗", question:"What does the Safety Car do during a race?", options:["Cancels the race","All cars slow & follow it","Only leader slows down","Forces pit stops"], answer:1, correct:"✅ Correct! All cars bunch up behind it while hazards are cleared.", wrong:"❌ All cars must slow and follow the Safety Car until racing resumes." },
+  { emoji:"🏆", question:"Which team has won the most F1 Constructors' Championships?", options:["McLaren","Ferrari","Mercedes","Red Bull"], answer:1, correct:"✅ Forza Ferrari! 16 Constructors' titles — the most in history.", wrong:"❌ Ferrari! They have a record 16 Constructors' Championships." },
+  { emoji:"🔴", question:"What colour flag means a driver must stop racing immediately?", options:["Yellow","Blue","Red","Black & White"], answer:2, correct:"✅ Red flag = race stopped! All cars must return to the pit lane.", wrong:"❌ Red flag stops the race. All cars return to the pits." },
+  { emoji:"🛞", question:"What are the three types of dry tyre compound used in F1?", options:["Soft, Medium, Hard","Wet, Dry, Intermediate","Slick, Grooved, Wet","Fast, Medium, Slow"], answer:0, correct:"✅ Nailed it! Soft (fastest/least durable), Medium, and Hard.", wrong:"❌ Soft, Medium and Hard — each offering different speed and durability trade-offs." },
+  { emoji:"🏎️", question:"How many points does the race winner receive?", options:["10","25","50","30"], answer:1, correct:"✅ 25 points for the win! Plus an extra point for fastest lap.", wrong:"❌ The winner gets 25 points — that's been the rule since 2010." },
+  { emoji:"🇮🇹", question:"Which iconic circuit is nicknamed 'The Temple of Speed'?", options:["Silverstone","Monaco","Monza","Spa"], answer:2, correct:"✅ Monza, Italy! Its long straights make it the fastest circuit on the calendar.", wrong:"❌ It's Monza in Italy — famous for its incredible high-speed straights." },
+  { emoji:"🏁", question:"What is a 'DRS' and what does it do?", options:["Makes tyres harder","Opens rear wing to reduce drag","Adds fuel to the engine","Locks the brakes"], answer:1, correct:"✅ DRS = Drag Reduction System. It opens the rear wing for extra straight-line speed.", wrong:"❌ DRS (Drag Reduction System) opens the rear wing flap to boost top speed on straights." },
+  { emoji:"🧡", question:"Which team does Lando Norris drive for?", options:["Ferrari","Red Bull","McLaren","Mercedes"], answer:2, correct:"✅ McLaren! Lando is the 2025 World Champion driving the papaya car. 🧡", wrong:"❌ McLaren! Lando Norris is the 2025 World Champion with the papaya team." },
+  { emoji:"🏴󠁧󠁢󠁥󠁮󠁧󠁿", question:"Where is the British Grand Prix held?", options:["Brands Hatch","Donington Park","Silverstone","Goodwood"], answer:2, correct:"✅ Silverstone! Home of the British GP since 1950.", wrong:"❌ Silverstone — it's been the home of the British GP since the very first F1 race in 1950." },
+  { emoji:"⚡", question:"What does 'DNF' stand for in F1?", options:["Did Not Finish","Driver Not Fast","Did Not Fuel","Dangerous No-go Flag"], answer:0, correct:"✅ DNF = Did Not Finish. A driver's worst nightmare!", wrong:"❌ DNF = Did Not Finish — when a driver retires from the race." },
+  { emoji:"🟡", question:"What does a yellow flag signal to drivers?", options:["Speed up — clear road ahead","Slow down — hazard ahead","Stop the car immediately","Pit stop required"], answer:1, correct:"✅ Yellow = danger ahead! Drivers must slow down and no overtaking.", wrong:"❌ Yellow flags mean slow down and no overtaking — there's a hazard ahead." },
+  { emoji:"🏙️", question:"Which F1 race is held entirely on a street circuit through a city?", options:["Japanese GP","Australian GP","Monaco GP","Canadian GP"], answer:2, correct:"✅ Monaco! The most glamorous race on the calendar through the streets of Monte Carlo.", wrong:"❌ Monaco GP! It winds through the narrow streets of Monte Carlo — the most famous street circuit." },
+  { emoji:"🔢", question:"How many laps of Silverstone is the British Grand Prix?", options:["42","52","60","70"], answer:1, correct:"✅ 52 laps at Silverstone — approximately 306 km total.", wrong:"❌ 52 laps! The British GP covers roughly 306 km around Silverstone." },
+  { emoji:"🛑", question:"What is the minimum number of pit stops a driver must make in a dry race?", options:["None","One","Two","Three"], answer:1, correct:"✅ One! F1 rules require at least one tyre compound change per race.", wrong:"❌ At least one pit stop is compulsory — drivers must use two different tyre compounds." },
+  { emoji:"🌧️", question:"What type of tyre is used in heavy rain?", options:["Soft","Hard","Intermediate","Wet"], answer:3, correct:"✅ Full Wet tyres! Designed to cut through standing water on track.", wrong:"❌ Full Wet tyres — they channel water away and are used in heavy rainfall conditions." },
+  { emoji:"🥇", question:"Which driver has won the most F1 World Championships ever?", options:["Ayrton Senna","Michael Schumacher","Lewis Hamilton","Sebastian Vettel"], answer:2, correct:"✅ Lewis Hamilton with 7 World Championships — matching Schumacher's record and going level!", wrong:"❌ Lewis Hamilton! He has 7 World Championships, matching Michael Schumacher's all-time record." },
+  { emoji:"🔧", question:"What does a 'pit stop' primarily involve?", options:["Refuelling the car","Changing the driver","Changing the tyres","Repairing the engine"], answer:2, correct:"✅ Tyre changes! Refuelling mid-race has been banned in F1 since 2010.", wrong:"❌ Tyres! Refuelling mid-race was banned in 2010, so pit stops are almost always for tyres." },
+  { emoji:"📍", question:"Where is the McLaren F1 team based?", options:["Maranello, Italy","Milton Keynes, UK","Woking, UK","Brackley, UK"], answer:2, correct:"✅ Woking, Surrey, UK — home of the McLaren Technology Centre! 🧡", wrong:"❌ Woking, UK! The McLaren Technology Centre in Surrey is their iconic HQ." },
+  { emoji:"🏎️", question:"What does the chequered flag signal?", options:["Race has been stopped","Fastest lap was set","The race is finished","Pit stop required"], answer:2, correct:"✅ Race over! The chequered flag waves as the winner crosses the line. 🏁", wrong:"❌ The chequered flag signals the end of the race — first car to see it wins!" }
+];
+
+/* ── GRID POSITION SYSTEM ──
+   Score 20 → P1, 19 → P2, ... 1 → P20, 0 → DNF */
+const GRID = [
+  { pos:"P1",  suffix:"ST", badgeClass:"grid-badge-p1",  emoji:"🏆", title:"POLE POSITION!",        msg:"PERFECT SCORE! You're on pole! Time to call strategy for Lando at McLaren. Pure F1 genius. 🧡" },
+  { pos:"P2",  suffix:"ND", badgeClass:"grid-badge-p2",  emoji:"🥈", title:"FRONT ROW!",             msg:"One away from perfect — you're sharing the front row with the champion. Exceptional stuff. 🏎️" },
+  { pos:"P3",  suffix:"RD", badgeClass:"grid-badge-p3",  emoji:"🥉", title:"PODIUM QUALIFIER!",      msg:"Top 3! You'd be starting on the clean side of the grid. Real F1 knowledge right here." },
+  { pos:"P4",  suffix:"TH", badgeClass:"grid-badge-pts", emoji:"⚡", title:"P4 — SO CLOSE!",         msg:"Just off the podium — but still a brilliant result. A good strategy call and you're fighting for the win!" },
+  { pos:"P5",  suffix:"TH", badgeClass:"grid-badge-pts", emoji:"🔥", title:"P5 — STRONG PACE!",     msg:"Solid qualifying! You're in the mix and one good start could see you on the podium." },
+  { pos:"P6",  suffix:"TH", badgeClass:"grid-badge-pts", emoji:"🏅", title:"P6 — IN THE POINTS!",   msg:"Comfortably in the points — you know your F1. A few more questions and you're fighting for the top 3." },
+  { pos:"P7",  suffix:"TH", badgeClass:"grid-badge-pts", emoji:"🏅", title:"P7 — POINTS FINISH!",   msg:"Points secured! A great effort — your F1 knowledge is definitely race-worthy." },
+  { pos:"P8",  suffix:"TH", badgeClass:"grid-badge-pts", emoji:"🏅", title:"P8 — JUST SCORING!",    msg:"Sneaked into the points! You know more than most. Dial it in and you could qualify higher." },
+  { pos:"P9",  suffix:"TH", badgeClass:"grid-badge-pts", emoji:"🏅", title:"P9 — LAST POINTS!",     msg:"Just made the top 10! P9 still pays points in F1. A solid base to build on." },
+  { pos:"P10", suffix:"TH", badgeClass:"grid-badge-pts", emoji:"🏅", title:"P10 — POINTS!",          msg:"Exactly 10th — the last points position! You're competitive but there's more speed to find." },
+  { pos:"P11", suffix:"TH", badgeClass:"grid-badge-mid", emoji:"😬", title:"P11 — JUST OUTSIDE!",   msg:"So close to the points! A little more study and you'll crack that top 10 next time." },
+  { pos:"P12", suffix:"TH", badgeClass:"grid-badge-mid", emoji:"🔄", title:"P12 — MIDFIELD",         msg:"Solid midfield result. You've got a good foundation — watch a few more races and push higher!" },
+  { pos:"P13", suffix:"TH", badgeClass:"grid-badge-mid", emoji:"🔄", title:"P13 — MIDFIELD",         msg:"Right in the heart of the midfield. Keep studying and you'll be fighting for points soon!" },
+  { pos:"P14", suffix:"TH", badgeClass:"grid-badge-mid", emoji:"📺", title:"P14 — KEEP LEARNING!",  msg:"Not bad for a beginner! The more races you watch, the higher you'll qualify next time." },
+  { pos:"P15", suffix:"TH", badgeClass:"grid-badge-mid", emoji:"📺", title:"P15 — KEEP WATCHING!",  msg:"You've got the basics — time to dig deeper into the F1 world. Qualifying higher is within reach!" },
+  { pos:"P16", suffix:"TH", badgeClass:"grid-badge-mid", emoji:"📚", title:"P16 — BACKMARKER",      msg:"The back end of the midfield. Don't worry — every champion started somewhere! Time to study up. 💪" },
+  { pos:"P17", suffix:"TH", badgeClass:"grid-badge-dnf", emoji:"📚", title:"P17 — NEEDS WORK!",     msg:"A tough qualifying session! The good news: there's loads of exciting F1 to learn. You've got this!" },
+  { pos:"P18", suffix:"TH", badgeClass:"grid-badge-dnf", emoji:"🔧", title:"P18 — AT THE BACK!",    msg:"Starting at the back of the grid — but that means dramatic overtakes await! Keep watching F1. 🏎️" },
+  { pos:"P19", suffix:"TH", badgeClass:"grid-badge-dnf", emoji:"🔧", title:"P19 — NEARLY LAST!",    msg:"Almost the back row! Plenty to learn — but you showed up, and that's the first step. Race again! 💪" },
+  { pos:"P20", suffix:"TH", badgeClass:"grid-badge-dnf", emoji:"🔧", title:"P20 — BACK OF GRID!",   msg:"Last on the grid — but legends like Hamilton started somewhere too! Watch more races and try again. 🏁" },
+  { pos:"DNF", suffix:"",   badgeClass:"grid-badge-dnf", emoji:"🔧", title:"DNF — DIDN'T FINISH!",  msg:"Zero correct — the only way is up! Sit through one Grand Prix and you'll smash this quiz. We believe in you. 💪" }
+];
+
+let current = 0, correctCount = 0, wrongCount = 0;
+const letters = ['A','B','C','D'];
+
+function loadQuestion() {
+  const q = questions[current];
+  document.getElementById('q-num').textContent   = `Question ${current+1} of ${questions.length}`;
+  document.getElementById('q-emoji').textContent = q.emoji;
+  document.getElementById('q-text').textContent  = q.question;
+  document.getElementById('score-q').textContent = `${current+1} / ${questions.length}`;
+  document.getElementById('progress-bar').style.width = (current / questions.length * 100) + '%';
+
+  const opts = document.getElementById('options');
+  opts.innerHTML = '';
+  q.options.forEach((opt,i) => {
+    const btn = document.createElement('button');
+    btn.className = 'opt-btn';
+    btn.innerHTML = `<span class="opt-letter">${letters[i]}</span>${opt}`;
+    btn.onclick = () => selectAnswer(i);
+    opts.appendChild(btn);
+  });
+
+  const fb = document.getElementById('feedback');
+  fb.className = 'feedback'; fb.textContent = '';
+  document.getElementById('next-btn').className = 'next-btn';
+
+  const card = document.getElementById('q-card');
+  card.style.animation='none'; card.offsetHeight;
+  card.style.animation='fadeUp .45s ease both';
+}
+
+function selectAnswer(idx) {
+  const q = questions[current];
+  document.querySelectorAll('.opt-btn').forEach(b => b.disabled = true);
+  const fb = document.getElementById('feedback');
+
+  if (idx === q.answer) {
+    document.querySelectorAll('.opt-btn')[idx].classList.add('correct');
+    correctCount++;
+    document.getElementById('score-correct').textContent = correctCount;
+    fb.className = 'feedback correct show';
+    fb.textContent = q.correct;
+  } else {
+    document.querySelectorAll('.opt-btn')[idx].classList.add('wrong');
+    document.querySelectorAll('.opt-btn')[q.answer].classList.add('reveal');
+    wrongCount++;
+    document.getElementById('score-wrong').textContent = wrongCount;
+    fb.className = 'feedback wrong show';
+    fb.textContent = q.wrong;
+  }
+
+  const nb = document.getElementById('next-btn');
+  nb.textContent = current < questions.length - 1 ? 'NEXT QUESTION →' : 'SEE RESULTS 🏁';
+  nb.className = 'next-btn show';
+}
+
+document.getElementById('next-btn').onclick = () => {
+  current++;
+  current < questions.length ? loadQuestion() : showResults();
+};
+
+function getSuffix(n) {
+  if (n === 1) return 'ST';
+  if (n === 2) return 'ND';
+  if (n === 3) return 'RD';
+  return 'TH';
+}
+
+function showResults() {
+  document.getElementById('q-card').style.display = 'none';
+  document.getElementById('progress-bar').style.width = '100%';
+  document.getElementById('score-q').textContent = '✅ Done';
+
+  document.getElementById('results').className = 'results show';
+  document.getElementById('results-score').textContent = `${correctCount} / 20`;
+  document.getElementById('rpill-correct').textContent = `✅  ${correctCount} CORRECT`;
+  document.getElementById('rpill-wrong').textContent   = `❌  ${wrongCount} WRONG`;
+
+  // Grid position: 20 correct = P1, 1 correct = P20, 0 = DNF
+  let gridData;
+  if (correctCount === 0) {
+    gridData = GRID[20]; // DNF
+  } else {
+    gridData = GRID[20 - correctCount]; // P1 at index 0, P20 at index 19
+  }
+
+  document.getElementById('results-emoji').textContent = gridData.emoji;
+  document.getElementById('results-title').textContent = gridData.title;
+  document.getElementById('results-msg').textContent   = gridData.msg;
+
+  const badge = document.getElementById('grid-badge');
+  badge.className = 'grid-badge ' + gridData.badgeClass;
+  document.getElementById('grid-pos-num').textContent    = gridData.pos;
+  document.getElementById('grid-pos-suffix').textContent = gridData.suffix;
+}
+
+function restart() {
+  current = 0; correctCount = 0; wrongCount = 0;
+  document.getElementById('score-correct').textContent = '0';
+  document.getElementById('score-wrong').textContent   = '0';
+  document.getElementById('results').className = 'results';
+  document.getElementById('q-card').style.display = '';
+  loadQuestion();
+}
+
+loadQuestion();
+</script>
+</body>
+</html>
