@@ -1252,6 +1252,7 @@ let localAnswered = false;
 let timerInterval = null;
 let timerSeconds = 15;
 let advanceTimeout = null;
+let currentRevealAns = undefined;
 
 /* ══════════════════════════════════════════
    SCREENS
@@ -1565,14 +1566,15 @@ function loadHostQuestion(game) {
   grid.innerHTML = '';
   ['A','B','C','D'].forEach((L,i) => {
     const div = document.createElement('div');
-    div.className = 'host-option' + (i === q.ans ? ' is-correct' : '');
-    div.innerHTML = `<div class="option-letter">${L}</div><span>${q.opts[i]}</span>${i===q.ans?'<span class="correct-tick">✅</span>':''}`;
+    div.className = 'host-option'; // correct answer highlighted only after reveal
+    div.innerHTML = `<div class="option-letter">${L}</div><span>${q.opts[i]}</span>`;
     grid.appendChild(div);
   });
 
   document.getElementById('hostCorrectAnswer').textContent = q.opts[q.ans];
-  document.getElementById('hostAnswerReveal').style.display = 'flex';
+  document.getElementById('hostAnswerReveal').style.display = 'none'; // shown after timer
 
+  currentRevealAns = q.ans; // stored for triggerReveal to highlight correct option
   // Timer for host — auto-triggers reveal
   startHostTimer(game);
 
@@ -1612,6 +1614,19 @@ function updateHostTimerUI(secs) {
 }
 
 async function triggerReveal(questionIdx) {
+  // Show correct answer on host screen immediately
+  const revealBanner = document.getElementById('hostAnswerReveal');
+  if(revealBanner) revealBanner.style.display = 'flex';
+  // Highlight the correct option
+  const hostOptions = document.querySelectorAll('.host-option');
+  if(hostOptions.length && currentRevealAns !== undefined) {
+    hostOptions.forEach((el, i) => {
+      if(i === currentRevealAns) {
+        el.classList.add('is-correct');
+        el.innerHTML += '<span class="correct-tick">✅</span>';
+      }
+    });
+  }
   try {
     await db.from('games').update({ status: 'revealed', revealed: true }).eq('code', GAME_CODE);
   } catch(e) { console.error('Reveal failed:', e); }
